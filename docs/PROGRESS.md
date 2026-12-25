@@ -17,6 +17,7 @@
 - LFM-2b는 라이선스 문제로 공식 배포가 중단되어 사용하지 않음.
 - ListenBrainz는 user_id 앞쪽(일찍 가입한 사용자) 표본이라 편향이 있음.
 - 데이터 파일(parquet)은 git에 없음 → 팀 드라이브로 공유. 받는 법과 열 설명은 [DATA_GUIDE.md](DATA_GUIDE.md).
+- 가중치(w)·결합식 실험만 할 팀원은 **W4 가중치 실험 키트**(약 22MB, 원본 청취 기록 없음)를 드라이브에서 받으면 된다. 만드는 법 `scripts/build_w4_kit.py`, 설명 [share/w4_kit/README.md](../share/w4_kit/README.md).
 
 ## 2. 단계별 결과
 
