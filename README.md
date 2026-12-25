@@ -81,7 +81,7 @@ uv run python scripts/run_w4.py evaluate   # 랭킹 비교 → docs/results/w4_r
 
 ## 음악 비서 실행 (에이전트 + UI)
 
-구조: [docs/agent_backend.md](docs/agent_backend.md). 실데이터(`data/processed/listenbrainz/`)가 없으면 사이드바에서 "합성 데이터"를 고른다.
+구조: [docs/agent_backend.md](docs/agent_backend.md). 데이터는 있는 것만 사이드바에 나온다: 실데이터(`data/processed/`, 이 PC에만 있음) → 데모 데이터(`demo/data/`, 저장소에 포함된 4.4MB 묶음, [demo/README.md](demo/README.md)) → 합성 데이터. 클론만 해도 데모 데이터로 바로 써 볼 수 있다.
 
 ```powershell
 uv sync --extra ui
@@ -89,6 +89,18 @@ uv run streamlit run app/hamo_app.py
 ```
 
 Claude 연결은 사이드바 토글(기본 꺼짐). 켜려면 `ant auth login` 또는 `ANTHROPIC_API_KEY` 가 필요하다.
+
+### 공유 화면 (Streamlit Community Cloud)
+
+팀원이 설치 없이 링크로 써 보고 피드백을 남기는 용도. 데모 데이터로 돈다.
+
+1. https://share.streamlit.io 에 GitHub 계정으로 로그인 → **Create app** → *Deploy a public app from GitHub*
+2. Repository `jsw5855/workworkseyeon`, Branch `main`, Main file path `app/hamo_app.py`
+3. Advanced settings에서 Python 3.11 선택 → Deploy (의존성은 `app/requirements.txt`)
+4. (선택) Claude 연결: Advanced settings → Secrets 에 `ANTHROPIC_API_KEY = "..."` — 공개 앱이라 누구나 호출할 수 있으니 사용량 한도를 걸어 둔 키만 쓴다.
+
+화면 안에서: 플레이리스트마다 👍/👎와 메모 → 사이드바 **피드백 보내기**에서 전체 의견을 적고 **GitHub 이슈로 보내기**(내용이 채워진 이슈 작성 화면이 열림) 또는 JSON 파일로 받기.
+기억("메탈은 빼줘")은 데모·합성 데이터에서는 브라우저 세션마다 따로 저장되고, 클라우드 앱이 다시 시작되면 사라진다.
 
 ## 작업 패키지 (담당자는 팀이 결정)
 

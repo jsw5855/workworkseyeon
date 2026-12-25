@@ -161,6 +161,7 @@ html, body, [class*="css"], .stMarkdown, .stChatMessage, button, input, textarea
 .step.on i { background:var(--ac); border-color:var(--ac); box-shadow:0 0 0 4px rgba(91,75,219,.18); }
 .step b { font-size:.82rem; color:#8e8ba3; font-weight:650; } .step.on b { color:var(--ink); }
 .step small { display:block; font-size:.7rem; color:#a3a0b8; } .step.on small { color:var(--mute); }
+[class*="st-key-fb-"] button[aria-checked="true"] { color: var(--ac) !important; background: var(--ac-soft) !important; border-radius: 8px; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -389,7 +390,7 @@ with st.sidebar:
     fb_rows = collect_feedback()
     n_up = sum(r["verdict"] == "👍" for r in fb_rows)
     n_down = sum(r["verdict"] == "👎" for r in fb_rows)
-    with st.expander(f"💬 피드백 보내기 · 평가 {len(fb_rows)}개 (👍 {n_up} / 👎 {n_down})"):
+    with st.expander(f"💬 피드백 보내기 · 👍 {n_up} 👎 {n_down}"):
         st.caption("플레이리스트 아래 👍/👎와 메모가 여기 모여요. 전체 의견을 적고 GitHub 이슈로 보내 주세요.")
         overall = st.text_area("전체 의견", key="fb_overall", height=110, label_visibility="collapsed",
                                placeholder="좋았던 점, 헷갈린 점, 바꿨으면 하는 점…")

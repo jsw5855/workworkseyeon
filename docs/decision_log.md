@@ -39,3 +39,4 @@
 | S01 | 파일 계약 | src/hamo/contracts.py | PROPOSED | | §8.1 |
 | S02 | 객체 계약 | src/hamo/schemas.py | PROPOSED | | §8.2 |
 | U01 | UI 스택 | Streamlit (가안) | PROPOSED | | W7, 팀 합의 필요 |
+| DS01 | 공유 데모 데이터 | ListenBrainz 부분 집합 + MusicBrainz 태그 파생 약 4.4MB(`demo/data/`)를 공개 저장소에 포함. 곡 40,000(아티스트당 ≤15), 페르소나 3명 가명 처리 | PROPOSED | 사용자 요청 2026-12-25 | 팀원 체험·피드백용 클라우드 화면. 태그 파생물은 git 제외 원칙의 예외 — CC BY-NC-SA 3.0 출처 표시(demo/README.md), 비상업. 전체 산출물은 계속 git 제외 |
