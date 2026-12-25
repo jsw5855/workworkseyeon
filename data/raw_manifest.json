@@ -1,0 +1,16 @@
+{
+  "archive": "lastfm-dataset-1K.tar.gz",
+  "archive_bytes": 672741554,
+  "archive_md5": "a79a6808f54f73354789a9fb02cb1e41",
+  "archive_md5_expected": "a79a6808f54f73354789a9fb02cb1e41",
+  "archive_md5_match": true,
+  "file": "userid-timestamp-artid-artname-traid-traname.tsv",
+  "bytes": 2529193595,
+  "md5": "64747b21563e3d2aa95751e0ddc46b68",
+  "md5_expected": "64747b21563e3d2aa95751e0ddc46b68",
+  "md5_match": true,
+  "lines": 19150868,
+  "lines_expected": 19150868,
+  "non_6col_lines": 0,
+  "checked_at": "2026-12-25T02:42:38.497183+00:00"
+}

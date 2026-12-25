@@ -1,0 +1,59 @@
+# HAMO 기본 설정. 모든 수치는 로드맵 v0.9 가안이며 status=PROPOSED.
+# 팀 승인 시 CONFIRMED, 실험 검증 시 VALIDATED 로 바꾸고 docs/decision_log.md 에 기록한다.
+config_version: "0.1.0-proposed"
+
+data:
+  source: lastfm-1k
+  provider_md5: "64747b21563e3d2aa95751e0ddc46b68"   # 제공 TSV (§3.2)
+  archive_md5: "a79a6808f54f73354789a9fb02cb1e41"    # Zenodo API: lastfm-dataset-1K.tar.gz
+  archive_url: "https://zenodo.org/api/records/6090214/files/lastfm-dataset-1K.tar.gz/content"
+  expected_users: 992
+  expected_rows: 19150868
+  day_unit: utc_day                                   # half-open window
+  status: PROPOSED
+
+label:                    # §3.4
+  pre_observation_days: 180
+  early_window_days: [0, 6]       # t0+0 ~ t0+6 (양끝 포함)
+  predict_window_days: [31, 120]  # t0+31 ~ t0+120 (양끝 포함)
+  min_distinct_days_positive: 2
+  pilot_grid:
+    pre_observation_days: [90, 180]
+    early_window_last_day: [2, 6, 13]
+    predict_window_end: [90, 120]
+    min_distinct_days_positive: [1, 2, 3]
+  status: PROPOSED
+
+prior:                    # §4.2  S_a = (k_a + alpha*mu)/(n_a + alpha)
+  alpha_grid: [5, 20, 50, 100]
+  selection_metric: brier
+  status: PROPOSED
+
+personal:                 # §4.3 / §4.4
+  profile_weighting: log1p_artist_days
+  n_definition: valid_tagged_artist_days
+  k_candidates: quantiles   # n_u 분포의 25/50/75 분위수
+  k_quantiles: [0.25, 0.5, 0.75]
+  fixed_w_baselines: [0.25, 0.5, 0.75]
+  status: PROPOSED
+
+ranking:                  # §4.5
+  formula: B               # A: M*[wP+(1-w)S], B: mood filter -> wP*+(1-w)S*
+  normalization: [raw, percentile_rank]
+  mood_dims: [valence, energy, acousticness]
+  mood_beta: equal
+  status: PROPOSED
+
+playlist:                 # §4.6
+  duration_tolerance_sec: 120
+  no_duplicate_track: true
+  no_consecutive_artist: true
+  novelty_default: 0.30
+  energy_curve_lambda: 0.6   # P1
+  status: PROPOSED
+
+agent:                    # §5
+  parse_retry: 1
+  max_llm_calls_per_request: 3
+  timeout_sec: 10
+  status: PROPOSED

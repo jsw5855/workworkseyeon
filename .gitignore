@@ -1,0 +1,20 @@
+# secrets
+.env
+
+# 원본/대용량 산출물은 git 제외 (스크립트·manifest만 관리)
+data/raw/*
+data/interim/*
+data/processed/*
+artifacts/*
+!**/.gitkeep
+runs/
+*.parquet
+*.tar.gz
+*.tsv
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/

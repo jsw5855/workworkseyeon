@@ -1,0 +1,60 @@
+# HAMO
+
+장기 재청취 지속성(전체 청취자 패턴)과 개인 취향을 결합하는 데이터 기반 음악 추천 에이전트 — 검증 가능한 연구 PoC.
+
+설계 근거: [docs/audit_roadmap_v0.9.md](docs/audit_roadmap_v0.9.md) · 결정 기록: [docs/decision_log.md](docs/decision_log.md)
+
+## 설치
+
+```bash
+uv sync
+cp .env.example .env   # 키는 .env 에만
+uv run pytest
+```
+
+## 데이터 (git에 넣지 않음)
+
+1. Zenodo에서 Last.fm-1K 다운로드: https://doi.org/10.5281/zenodo.6090214 (비상업, 인용 필요)
+2. 압축 해제 후 `data/raw/` 에 TSV 배치
+3. 무결성 확인: `uv run python scripts/verify_raw.py data/raw/userid-timestamp-artid-artname-traid-traname.tsv`
+   → `data/raw_manifest.json` (MD5·행 수·6열 파싱 실패 수)
+
+### 보조 데이터: ListenBrainz (CC0, 스트리밍 시대 검증용)
+
+전체 덤프(~107GB)는 사용자 단위로 묶여 있어 날짜로 잘라 받을 수 없다. 앞 10GB만 Range로 받아
+사용자 표본(user_id 앞쪽)의 2023-01-01 ~ 2025-12-31 기록을 추출한다.
+
+```bash
+curl -L -r 0-10737418239 -o data/raw/listenbrainz/listens-2852-head10G.tar.zst \
+  https://data.metabrainz.org/pub/musicbrainz/listenbrainz/fullexport/listenbrainz-dump-2852-20261215-000003-full/listenbrainz-listens-dump-2852-20261215-000003-full.tar.zst
+uv run python scripts/extract_listenbrainz.py data/raw/listenbrainz/listens-2852-head10G.tar.zst data/interim/listenbrainz_2023_2025
+```
+
+출처·해시: `data/raw/listenbrainz/raw_manifest.json`, 추출 통계: `data/interim/listenbrainz_2023_2025/_manifest.json`
+
+## 구조
+
+```
+configs/default.yaml   모든 수치 가안 (status=PROPOSED)
+src/hamo/contracts.py  parquet 파일 계약 + 검사기 (§8.1)
+src/hamo/schemas.py    런타임 객체 계약 (§5.1, §8.2)
+src/hamo/trace.py      Recommendation Trace JSONL (§5.3)
+scripts/               취득·검증 스크립트
+data/ artifacts/       산출물 (gitignore)
+```
+
+## 작업 패키지 (담당자는 팀이 결정)
+
+| WP | 작업 | 선행 |
+| --- | --- | --- |
+| W0 | 원본/권한/환경, 계약 | — (이 골격) |
+| W1 | 파싱·식별자·EDA → events.parquet | W0 |
+| W2 | 라벨·분할·모델·prior | W1 |
+| W3 | 카탈로그·태그·무드 | W0, W1 key |
+| W4 | 개인 취향·랭커·가중치 실험 | W1–W3 |
+| W5 | 플레이리스트 + validator | W0, W4 |
+| W6 | Claude 파서·오케스트레이터·설명 | W0, W4, W5 |
+| W7 | 최소 UI | W0, W6 |
+| W8 | 통합 회귀·평가·시연 | W1–W7 |
+
+W5–W7은 합성 fixture로 먼저 개발 가능하나 실제 통합 완료로 간주하지 않는다.

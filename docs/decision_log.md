@@ -1,0 +1,28 @@
+# Decision Log
+
+상태: PROPOSED → (팀 승인) CONFIRMED → (실험 검증) VALIDATED. 미검증 항목을 완료로 표기하지 않는다.
+근거 문서: [audit_roadmap_v0.9.md](audit_roadmap_v0.9.md)
+
+| ID | 항목 | 값 | 상태 | 승인자/일자 | 비고 |
+| --- | --- | --- | --- | --- | --- |
+| C01 | 데이터셋 | Last.fm-1K 단일 우선 | PROPOSED | | §3.1 |
+| C01b | 보조 데이터 | ListenBrainz 덤프 2852 앞 10GB, 2023–2025 (CC0). LFM-2b는 공식 배포 중단으로 제외 | PROPOSED | | 최신·스트리밍 시대 외부 검증용. user_id 앞쪽 표본 편향 |
+| L01 | 라벨 창 | 사전 180일 / 초기 0~6일 / 예측 31~120일 / 2일 이상 | PROPOSED | | §3.4, EDA 후 변경 가능 |
+| L02 | 일자 단위 | UTC day, half-open | PROPOSED | | §3.2 |
+| P01 | prior α 후보 | 5, 20, 50, 100 (검증 Brier로 선택) | PROPOSED | | §4.2 |
+| W01 | n_u 정의 | 유효 태그 artist-day 수 | PROPOSED | | §4.4 |
+| W02 | k 후보 | n_u 분포 25/50/75% | PROPOSED | | §4.4 |
+| R01 | 랭킹 식 | B: 무드 필터 → wP*+(1-w)S* | PROPOSED | | §4.5 |
+| R02 | 정규화 | raw vs percentile rank 비교 | PROPOSED | | §4.5 |
+| PL01 | 길이 허용오차 | ±2분 | PROPOSED | | §4.6 |
+| PL02 | novelty 기본 | 30% (정책값) | PROPOSED | | §4.6 |
+| I01 | 이름 정규화 | NFC → 소문자 → trim → 연속 공백 1칸 ('the' 제거 등 없음) | PROPOSED | | W1, src/hamo/data/events.py |
+| I02 | artist_key | MBID → `mb:`; MBID 없는 이름이 데이터셋 내 유일 MBID면 병합; 여러 MBID면 `nm:` 분리(ambiguous); 그 외 `nm:` | PROPOSED | | 수기 검수 표본: mapping_review_sample.csv |
+| I03 | track_key | `tr:` + md5(artist_key + 정규화 곡명)[:16]; 버전/커버 미구분 | PROPOSED | | 이름 수준 한계 |
+| I04 | 중복 | 사용자·초단위 시각·원본 필드 완전 동일 → 1건 유지 | PROPOSED | | 반복 청취는 보존 |
+| I05 | Last.fm-1K 종료 | 2009-05-05 (제공자 기록) 이후 153,473행 격리 | PROPOSED | | 실제로 ~2009-06 중순까지 약 200명 기록 존재 + 2010/2013 이상치 2건. 사용자 1명(user_000547)은 전 기록이 이후라 제외됨 |
+| I06 | 비정상 속도 | 하루 500건 초과일 비율 > 5% 또는 최대 하루 2000건 초과 → flag (삭제 안 함) | PROPOSED | | W2에서 제외 여부 결정. LB: 91명이 전체 청취의 약 27%(2,819만 건) — 팬덤 스트리밍(BTS 멤버 상위권)으로 보임. Last.fm-1K: 4명 |
+| I07 | 우세 MBID 병합 | 여러 MBID에 쓰인 이름이라도 한 MBID가 MBID 청취의 90% 이상이면 MBID 없는 행을 그 MBID로 병합 (`name_to_dominant_mbid`, confidence medium). MBID가 붙은 행은 제공값 유지 | PROPOSED (적용됨, 2026-12-25) | | LB: ambiguous 행 1,003만 → 382만, 621만 행 병합 (Radiohead·Kanye West·Linkin Park 단일 키). Jin·V는 분리 유지. Last.fm-1K는 변화 없음(해당 이름에 MBID 없는 행이 없음). 이전 결과: data/processed/*_v1_strict |
+| S01 | 파일 계약 | src/hamo/contracts.py | PROPOSED | | §8.1 |
+| S02 | 객체 계약 | src/hamo/schemas.py | PROPOSED | | §8.2 |
+| U01 | UI 스택 | Streamlit (가안) | PROPOSED | | W7, 팀 합의 필요 |
