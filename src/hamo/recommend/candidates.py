@@ -38,7 +38,10 @@ def mood_match_frame(df: pd.DataFrame, spec: RequestSpec, dims: list[str]) -> pd
 
 
 def search_candidates(spec: RequestSpec, catalog: pd.DataFrame, cand_cfg: dict,
-                      tolerance_sec: int = 120) -> CandidateSet:
+                      tolerance_sec: int = 120, exclude_tags: list[str] | None = None,
+                      artist_priority: dict[str, float] | None = None) -> CandidateSet:
+    """exclude_tags: 기억된 '싫은 태그' (MemoryAgent). artist_priority: 후보 풀 상한 시 개인 취향(P)이 높은 아티스트를
+    인기순과 함께 남기기 위한 점수 (CuratorAgent 가 계산). 풀 상한(max_pool)은 속도용이며 rejected_counts 에 남긴다."""
     rejected: dict[str, int] = {}
 
     def reject(mask: pd.Series, reason: str, df: pd.DataFrame) -> pd.DataFrame:
@@ -52,6 +55,10 @@ def search_candidates(spec: RequestSpec, catalog: pd.DataFrame, cand_cfg: dict,
     df = reject(df["match_status"].isin(cand_cfg["exclude_match_status"]), "unclear_match", df)
     df = reject(df["duration_sec"].isna() | (df["duration_sec"] <= 0), "duration_missing", df)
     df = reject(df["artist_key"].isin(spec.exclude_artist_keys), "excluded_artist", df)
+    if exclude_tags:
+        bad = set(exclude_tags)
+        has_bad = df["tags"].map(lambda t: t is not None and not isinstance(t, float) and bool(bad & set(t)))
+        df = reject(has_bad, "excluded_tag", df)
 
     dims = mood_dims(spec)
     df = df.assign(M_raw=mood_match_frame(df, spec, dims))
@@ -72,6 +79,20 @@ def search_candidates(spec: RequestSpec, catalog: pd.DataFrame, cand_cfg: dict,
             chosen = df[df["M_raw"] >= current]
         rejected["mood_mismatch"] = int(len(df) - len(chosen))
         df = chosen
+    max_pool = cand_cfg.get("max_pool")
+    if max_pool and len(df) > max_pool:
+        # 무드 적합도가 높은 순으로 자르되, 동점대 안에서는 절반은 청취자 수, 절반은 개인 취향(P) 순으로 남긴다
+        df = df.assign(_m=df["M_raw"].fillna(0).round(2))
+        pop_col = "n_users" if "n_users" in df.columns else None
+        by_pop = df.sort_values(["_m", pop_col] if pop_col else ["_m"], ascending=False).head(max_pool // 2)
+        if artist_priority:
+            pr = df["artist_key"].map(artist_priority).fillna(-1.0)
+            by_p = df.assign(_p=pr).sort_values(["_p", "_m"], ascending=False).head(max_pool // 2)
+        else:
+            by_p = df.sort_values(["_m"], ascending=False).head(max_pool // 2)
+        kept = pd.concat([by_pop, by_p]).drop_duplicates("track_key")
+        rejected["pool_cap"] = int(len(df) - len(kept))
+        df = kept.drop(columns=["_m"])
     total = float(df["duration_sec"].sum())
     if total < spec.duration_sec - tolerance_sec:   # 길이 하한을 채울 수조차 없으면 UNMET
 

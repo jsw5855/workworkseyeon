@@ -40,7 +40,8 @@ def cosine(a: np.ndarray, b: np.ndarray) -> float | None:
     return float(np.dot(a, b) / (na * nb))
 
 
-def personal_weight(profile: UserProfile | None, tags: TagSpace | None, k: float) -> tuple[float, int, str]:
+def personal_weight(profile: UserProfile | None, tags: TagSpace | None, k: float,
+                    fixed_w: float | None = None) -> tuple[float, int, str]:
     """(w, n, status). 프로필을 쓸 수 없으면 w=0 과 그 이유."""
     if profile is None:
         return 0.0, 0, "no_profile"
@@ -53,7 +54,7 @@ def personal_weight(profile: UserProfile | None, tags: TagSpace | None, k: float
     n = profile.n_valid_artist_days
     if n <= 0:
         return 0.0, n, "n_zero"
-    return n / (n + k), n, "ok"
+    return (fixed_w if fixed_w is not None else n / (n + k)), n, "ok"
 
 
 def _top_tags(vec: np.ndarray, vocab: list[str], top: int = 5) -> set[str]:
@@ -63,11 +64,11 @@ def _top_tags(vec: np.ndarray, vocab: list[str], top: int = 5) -> set[str]:
 
 def score_and_rank(cands: CandidateSet, catalog: pd.DataFrame, prior: pd.DataFrame, global_mu: float,
                    profile: UserProfile | None, tags: TagSpace | None, k: float,
-                   normalization: str, config_version: str) -> tuple[RankedCandidates, dict]:
+                   normalization: str, config_version: str, fixed_w: float | None = None) -> tuple[RankedCandidates, dict]:
     """반환: (RankedCandidates, 요약 dict — trace/설명용 w 상태 등)."""
     if normalization not in ("raw", "percentile_rank"):
         raise ValueError(f"normalization 은 raw|percentile_rank: {normalization}")
-    w_user, n_user, p_status = personal_weight(profile, tags, k)
+    w_user, n_user, p_status = personal_weight(profile, tags, k, fixed_w)
     prior_idx = prior.set_index("artist_key")
     cat = catalog.drop_duplicates("track_key", keep=False).set_index("track_key")
     user_top = _top_tags(profile.profile_vec, tags.vocab) if p_status == "ok" else set()
@@ -113,7 +114,8 @@ def score_and_rank(cands: CandidateSet, catalog: pd.DataFrame, prior: pd.DataFra
         ))
     items.sort(key=lambda x: (-x.R, x.track_key))      # 결정적 tie-break
     status = Status.OK if p_status == "ok" else Status.FALLBACK
-    summary = {"w_user": w_user, "n_user": n_user, "k": k, "personal_status": p_status,
+    summary = {"w_user": w_user, "n_user": n_user, "k": k, "w_mode": "fixed" if fixed_w is not None else "variable",
+               "personal_status": p_status,
                "normalization": normalization, "n_P_null": sum(p is None for p in P_vals),
                "n_prior_unobserved": sum(r["support"]["status"] == "unobserved" for r in rows)}
     return RankedCandidates(status=status, items=items, config_version=config_version), summary

@@ -1,7 +1,7 @@
 # HAMO 에이전트 백엔드 설정 (W5/W6 뼈대). 모든 수치는 가안이며 status=PROPOSED.
 # configs/default.yaml 의 ranking/playlist/agent 섹션과 함께 읽는다 (hamo.agent.settings.load_agent_settings).
 # 팀 승인 시 CONFIRMED 로 바꾸고 docs/decision_log.md 에 기록한다.
-agent_config_version: "0.1.0-proposed"
+agent_config_version: "0.2.0-proposed"
 status: PROPOSED
 
 llm:
@@ -25,15 +25,20 @@ data:
   tag_dir: w3
   tag_vectors_file: artist_tag_vectors.parquet  # long: artist_key, tag, weight(L2 정규화 TF-IDF), version
   tag_vocab_file: tag_vocab.parquet             # tag, df, idf — 이 파일의 행 순서가 벡터 차원 순서
-  known_items_file: user_known_items.parquet    # 자리표시: user_id, as_of, artist_key, track_key(nullable) — novelty 판정용
+  known_items_file: user_known_items.parquet    # W4: user_id, as_of, artist_key, track_key, n_listens, last_day (user_id 정렬)
+  profile_version: taste_demo_v1                # W4 profiles.parquet 중 시연용 버전 (as_of 2026-01-01, 전체 기록)
+  catalog_require_duration: true                # 길이 없는 곡은 후보가 될 수 없으므로 메모리에 올리지 않음 (속도)
 
 defaults:                 # '표시된 기본값' (RequestSpec.defaulted_fields 로 UI 에 표시)
   duration_min: 30
   # novelty 기본값은 default.yaml playlist.novelty_default (0.30) 사용
 
 personal:
-  # w = n/(n+k). k 는 W4 에서 n_u 분포 분위수로 정한다. 아래 200 은 로드맵 초안의 근거 없는 가안.
-  k: 200
+  # W4 오프라인 실험 (docs/w4_results.md): valid NDCG@50 기준 고정 w=0.5 가 가변 w(k=q25/q50/q75)보다 높았다.
+  # mode: fixed → 프로필이 있으면 w=fixed_w, 없으면 0. mode: variable → w = n/(n+k).
+  mode: fixed
+  fixed_w: 0.5
+  k: 257                 # 가변 모드일 때 후보 중 valid 최고 (n 분포 25% 분위수)
   status: PROPOSED
 
 ranking:
@@ -47,9 +52,11 @@ candidates:
   mood_min_match: 0.85             # M >= 이 값이면 무드 적합 (M = 1 - 평균 |q - x|)
   mood_relax_steps: [0.75, 0.65]   # 후보 부족 시 순서대로 완화하고 relaxations 에 기록
   pool_factor: 1.5                 # 후보 총 길이 >= 목표 길이 * pool_factor 이면 충분
+  max_pool: 4000                   # 속도용 후보 풀 상한 (절반 청취자 수 순, 절반 개인 취향 P 순). 자른 수는 rejected_counts.pool_cap
 
 playlist:
   novelty_tolerance: 0.15          # novelty 는 soft 제약. |actual - target| <= 이 값이면 통과
+  max_per_artist: 2                # 다양성: 한 플레이리스트에 아티스트당 최대 곡 수 (팀 정책 가안)
 
 explain:
   max_tracks_listed: 5
@@ -69,3 +76,22 @@ mood_words:
   dark:    {keywords: ["어둡게", "우울", "슬픈"], dim: valence, value: 0.25, relative: -0.2}
   calm:    {keywords: ["차분", "잔잔", "조용"], dim: energy, value: 0.25, relative: -0.2}
   energetic: {keywords: ["에너지", "신나게", "강렬"], dim: energy, value: 0.8, relative: 0.2}
+
+# ---------------------------------------------------------------- 역할별 에이전트 (v0.2)
+# 모델은 역할마다 바꿀 수 있다. 비우면 llm.default_model. effort 는 역할별로 낮게 시작한다.
+agents:
+  router:    {use_llm: false, model: null, effort: low}     # 의도 분류: 규칙이 먼저, 애매할 때만 LLM (use_llm=true 일 때)
+  request:   {model: null, effort: low}                     # 자연어 → 조건 (구조화 출력)
+  explainer: {model: null, effort: low}                     # 템플릿 설명 다듬기
+  memory:    {use_llm: false, model: null, effort: low}     # 선호 기억 추출 (규칙 우선)
+
+assistant:
+  name: 하모
+  memory_dir: runs/memory            # 사용자별 기억 JSON (git 제외)
+  suggestions_max: 4
+  # 시간대별 인사와 제안 칩 (BriefingAgent). 시간은 로컬 시각 기준.
+  dayparts:
+    - {name: 아침, start: 5, end: 11, greeting: "좋은 아침이에요", chips: ["출근길 30분, 가볍게", "집중이 필요한 오전 1시간", "아침 러닝 20분"]}
+    - {name: 낮, start: 11, end: 17, greeting: "오후도 힘내요", chips: ["점심 산책 20분", "집중 작업 50분, 잔잔하게", "나른한 오후 30분, 밝게"]}
+    - {name: 저녁, start: 17, end: 22, greeting: "오늘 하루 수고했어요", chips: ["비 오는 퇴근길 30분", "저녁 운동 40분, 신나게", "요리하면서 30분"]}
+    - {name: 밤, start: 22, end: 29, greeting: "편안한 밤 보내세요", chips: ["잠들기 전 20분, 잔잔하게", "새벽 감성 30분", "어쿠스틱으로 차분하게 25분"]}

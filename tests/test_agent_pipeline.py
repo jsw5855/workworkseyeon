@@ -43,7 +43,7 @@ def test_t02_rich_user_uses_profile_and_changes_ranking(tmp_path):
     assert rich.playlist.selected_ids != sparse.playlist.selected_ids
     rank_logs = [x for x in read_trace(rich.trace_path) if x["stage"] == "rank" and x["request_id"] == rich.request_id]
     assert rank_logs[0]["w_user"] > 0 and rank_logs[0]["personal_status"] == "ok"
-    assert rank_logs[0]["k"] == 200
+    assert rank_logs[0]["k"] == agent.settings["personal"]["k"]
 
 
 def test_t04_long_request_reports_unmet_honestly(tmp_path):

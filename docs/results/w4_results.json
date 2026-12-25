@@ -1,0 +1,201 @@
+{
+ "setup": {
+  "as_of": "2025-01-01",
+  "prior_version": "eval_train_users_cap0.99",
+  "profile_version": "taste_eval_v1",
+  "tag_vocab_version": "mbtags_20261223-001001_df5",
+  "top_k": 50,
+  "k_candidates_from_n_quantiles": {
+   "q25": 257,
+   "q50": 1867,
+   "q75": 5639
+  },
+  "target_sustained": "t0>=as_of, LABELED, y=1",
+  "target_discovered": "t0>=as_of, 모든 상태",
+  "candidate_rule": "S_a observed(eval) & 태그 벡터 있음, 기준 시점 전 청취 아티스트 제외"
+ },
+ "valid": {
+  "users": 723,
+  "users_with_profile": 511,
+  "candidates": 5700,
+  "results": {
+   "popularity": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0663,
+     "ndcg@50": 0.0441,
+     "hit@50": 0.3708
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0813,
+     "ndcg@50": 0.1247,
+     "hit@50": 0.7649
+    }
+   },
+   "S_only": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0577,
+     "ndcg@50": 0.0293,
+     "hit@50": 0.3478
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0406,
+     "ndcg@50": 0.0684,
+     "hit@50": 0.658
+    }
+   },
+   "P_only": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0772,
+     "ndcg@50": 0.0361,
+     "hit@50": 0.3299
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0502,
+     "ndcg@50": 0.0734,
+     "hit@50": 0.6641
+    }
+   },
+   "fixed_w0.5": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0892,
+     "ndcg@50": 0.0477,
+     "hit@50": 0.4143
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0576,
+     "ndcg@50": 0.0967,
+     "hit@50": 0.7359
+    }
+   },
+   "variable_k_q25=257": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0842,
+     "ndcg@50": 0.0426,
+     "hit@50": 0.3811
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0532,
+     "ndcg@50": 0.0862,
+     "hit@50": 0.6916
+    }
+   },
+   "variable_k_q50=1867": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0773,
+     "ndcg@50": 0.0411,
+     "hit@50": 0.399
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0506,
+     "ndcg@50": 0.0891,
+     "hit@50": 0.7145
+    }
+   },
+   "variable_k_q75=5639": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.0796,
+     "ndcg@50": 0.0443,
+     "hit@50": 0.4118
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.05,
+     "ndcg@50": 0.0897,
+     "hit@50": 0.7191
+    }
+   },
+   "variable_k_q50=1867_raw": {
+    "sustained": {
+     "users": 391,
+     "recall@50": 0.072,
+     "ndcg@50": 0.0354,
+     "hit@50": 0.335
+    },
+    "discovered": {
+     "users": 655,
+     "recall@50": 0.0465,
+     "ndcg@50": 0.0757,
+     "hit@50": 0.6611
+    }
+   }
+  }
+ },
+ "selected_on_valid": "fixed_w0.5",
+ "test": {
+  "users": 741,
+  "users_with_profile": 541,
+  "candidates": 5700,
+  "results": {
+   "popularity": {
+    "sustained": {
+     "users": 378,
+     "recall@50": 0.0889,
+     "ndcg@50": 0.052,
+     "hit@50": 0.4339
+    },
+    "discovered": {
+     "users": 688,
+     "recall@50": 0.078,
+     "ndcg@50": 0.124,
+     "hit@50": 0.7689
+    }
+   },
+   "S_only": {
+    "sustained": {
+     "users": 378,
+     "recall@50": 0.0746,
+     "ndcg@50": 0.0414,
+     "hit@50": 0.3598
+    },
+    "discovered": {
+     "users": 688,
+     "recall@50": 0.0447,
+     "ndcg@50": 0.0695,
+     "hit@50": 0.6802
+    }
+   },
+   "P_only": {
+    "sustained": {
+     "users": 378,
+     "recall@50": 0.0645,
+     "ndcg@50": 0.0319,
+     "hit@50": 0.3228
+    },
+    "discovered": {
+     "users": 688,
+     "recall@50": 0.0548,
+     "ndcg@50": 0.0733,
+     "hit@50": 0.702
+    }
+   },
+   "fixed_w0.5": {
+    "sustained": {
+     "users": 378,
+     "recall@50": 0.0887,
+     "ndcg@50": 0.0513,
+     "hit@50": 0.4444
+    },
+    "discovered": {
+     "users": 688,
+     "recall@50": 0.0609,
+     "ndcg@50": 0.0942,
+     "hit@50": 0.7515
+    }
+   }
+  }
+ },
+ "elapsed_sec": 17.1
+}

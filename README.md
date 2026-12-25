@@ -70,6 +70,26 @@ uv run python scripts/build_catalog.py tags      # 약 1분, 매칭·태그
 uv run python scripts/build_catalog.py build     # 약 3분, 벡터·무드·catalog.parquet + docs/results/w3_results.json
 ```
 
+## W4 실행 (개인 취향 P·가중치 실험)
+
+W2·W3 산출물이 있어야 한다. 결과 해설: [docs/w4_results.md](docs/w4_results.md)
+
+```powershell
+uv run python scripts/run_w4.py build      # 약 30초, profiles.parquet + user_known_items.parquet
+uv run python scripts/run_w4.py evaluate   # 랭킹 비교 → docs/results/w4_results.json
+```
+
+## 음악 비서 실행 (에이전트 + UI)
+
+구조: [docs/agent_backend.md](docs/agent_backend.md). 실데이터(`data/processed/listenbrainz/`)가 없으면 사이드바에서 "합성 데이터"를 고른다.
+
+```powershell
+uv sync --extra ui
+uv run streamlit run app/hamo_app.py
+```
+
+Claude 연결은 사이드바 토글(기본 꺼짐). 켜려면 `ant auth login` 또는 `ANTHROPIC_API_KEY` 가 필요하다.
+
 ## 작업 패키지 (담당자는 팀이 결정)
 
 | WP | 작업 | 선행 |

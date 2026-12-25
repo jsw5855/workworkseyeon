@@ -89,7 +89,7 @@ def test_api_failure_falls_back_and_is_flagged(tmp_path):
     assert r.parse_source == "rule_fallback"
     assert "parser:rule_fallback(llm_unavailable:connection)" in r.fallbacks
     assert r.status != "ok"           # 성공으로 위장하지 않음
-    assert r.llm_calls[0] == {"purpose": "parse", "ok": False, "error": "connection"}
+    assert r.llm_calls[0] == {"purpose": "parse", "ok": False, "error": "connection", "agent": "request"}
 
 
 def test_call_budget_enforced():

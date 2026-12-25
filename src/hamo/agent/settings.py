@@ -28,4 +28,6 @@ def load_agent_settings(default_path: str | Path | None = None, agent_path: str 
         "min_support_display": int(base["prior"]["min_support_display"]),
         **{k: agent[k] for k in ("llm", "data", "defaults", "personal", "ranking", "candidates", "playlist",
                                  "explain", "context_moods", "mood_words")},
+        "agents": agent.get("agents", {}),
+        "assistant": agent.get("assistant", {}),
     }

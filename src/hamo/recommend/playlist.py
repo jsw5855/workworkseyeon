@@ -19,10 +19,17 @@ def _novelty(sel: list[RankedCandidate]) -> tuple[float | None, int]:
 
 
 def _pick(pool: list[RankedCandidate], sel: list[RankedCandidate], total: int, upper: int,
-          want_new: bool | None, dur: dict[str, int]) -> RankedCandidate | None:
+          want_new: bool | None, dur: dict[str, int], max_per_artist: int | None = None) -> RankedCandidate | None:
     used = {x.track_key for x in sel}
     last_artist = sel[-1].artist_key if sel else None
-    ok = [c for c in pool if c.track_key not in used and c.artist_key != last_artist and total + dur[c.track_key] <= upper]
+    full: set[str] = set()
+    if max_per_artist:
+        cnt: dict[str, int] = {}
+        for x in sel:
+            cnt[x.artist_key] = cnt.get(x.artist_key, 0) + 1
+        full = {a for a, n in cnt.items() if n >= max_per_artist}
+    ok = [c for c in pool if c.track_key not in used and c.artist_key != last_artist and c.artist_key not in full
+          and total + dur[c.track_key] <= upper]
     if not ok:
         return None
     if want_new is not None:
@@ -33,7 +40,9 @@ def _pick(pool: list[RankedCandidate], sel: list[RankedCandidate], total: int, u
 
 
 def build_playlist(ranked: RankedCandidates, spec: RequestSpec, durations: dict[str, int],
-                   tolerance_sec: int, novelty_tolerance: float, trace_id: str) -> PlaylistResult:
+                   tolerance_sec: int, novelty_tolerance: float, trace_id: str,
+                   max_per_artist: int | None = None) -> PlaylistResult:
+    """max_per_artist: 아티스트당 최대 곡 수 (다양성 정책, None 이면 제한 없음)."""
     # RankedCandidate 에는 길이가 없으므로 durations(track_key→sec, 후보 단계 값)를 함께 쓴다
     pool, dur = ranked.items, durations
     target, upper, lower = spec.duration_sec, spec.duration_sec + tolerance_sec, spec.duration_sec - tolerance_sec
@@ -47,7 +56,7 @@ def build_playlist(ranked: RankedCandidates, spec: RequestSpec, durations: dict[
             # 다음 곡을 새 곡/아는 곡 중 무엇으로 넣어야 비율이 목표에 더 가까워지는지
             n_new, n = sum(bool(x.is_new_track) for x in known), len(known) + 1
             want_new = abs((n_new + 1) / n - spec.novelty) < abs(n_new / n - spec.novelty)
-        nxt = _pick(pool, sel, total, upper, want_new, dur)
+        nxt = _pick(pool, sel, total, upper, want_new, dur, max_per_artist)
         if nxt is None:
             break
         sel.append(nxt)

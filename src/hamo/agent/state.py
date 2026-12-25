@@ -60,9 +60,28 @@ class MergeResult:
     unresolved_exclusions: list[str]
 
 
+_NAME_INDEX: dict[int, tuple[pd.DataFrame, dict]] = {}
+
+
+def _name_index(catalog: pd.DataFrame) -> dict:
+    """정규화 이름 → artist_key 목록. 카탈로그 객체별로 한 번만 만든다 (실데이터에서 매 요청 재계산하면 십수 초)."""
+    hit = _NAME_INDEX.get(id(catalog))
+    if hit is not None and hit[0] is catalog:
+        return hit[1]
+    pairs = catalog[["artist_name", "artist_key"]].drop_duplicates()
+    idx: dict[str, set] = {}
+    for name, key in zip(pairs["artist_name"].astype(str), pairs["artist_key"].astype(str)):
+        idx.setdefault(normalize_name(name), set()).add(key)
+    _NAME_INDEX.clear()
+    _NAME_INDEX[id(catalog)] = (catalog, idx)
+    return idx
+
+
 def resolve_artist_names(names: list[str], catalog: pd.DataFrame) -> tuple[list[str], list[str]]:
     """이름 → artist_key (I01 정규화 일치). 카탈로그에 없는 이름은 unresolved 로 돌려준다 (추측 매칭 금지)."""
-    idx = catalog.assign(_n=catalog["artist_name"].map(normalize_name)).groupby("_n")["artist_key"].unique()
+    if not names:
+        return [], []
+    idx = _name_index(catalog)
     keys, unresolved = [], []
     for n in names:
         hit = idx.get(normalize_name(n))

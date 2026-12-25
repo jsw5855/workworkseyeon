@@ -104,6 +104,13 @@ C·D는 처음엔 합성 fixture로 개발하므로 `lastfm1k/`만 있어도 충
 - `w3/tag_vocab.parquet`, `w3/artist_mood.parquet`: 어휘(df, idf)와 아티스트 무드 추정.
 - 결과 해설: [w3_results.md](w3_results.md)
 
+### W4 산출물 (`scripts/run_w4.py build`, ListenBrainz 폴더) — 태그 파생물이라 CC BY-NC-SA 3.0
+
+| 파일 | 내용 |
+| --- | --- |
+| `profiles.parquet` | user_id, as_of, profile_version(`taste_eval_v1` 평가용 / `taste_demo_v1` 시연용), profile_vec(list<float32>, 태그 어휘 순서), n_valid_artist_days, coverage 등 |
+| `user_known_items.parquet` | user_id, as_of, artist_key, track_key, n_listens, last_day — user_id 정렬. 한 사용자만 읽을 때는 `filters=[("user_id","==",u)]` |
+
 ### 기타
 
 - `quality_report.json`: 행 수, 분포 분위수, 매핑 비율, 연도별 청취 수 등 전체 품질 수치

@@ -13,10 +13,14 @@
 | SP01 | 분할 | user_time_v1: md5(user_id) 60/20/20 사용자 배정 + 시간 cutoff(LFM 2008-01-01, LB 2025-01-01). train = train 사용자 & label_end < cutoff, valid/test = 해당 사용자 & t0 ≥ cutoff (사이 구간 purge) | PROPOSED | | §3.5. α·모델 선택은 valid 만, test 는 선택 후 1회 |
 | L02 | 일자 단위 | UTC day, half-open | PROPOSED | | §3.2 |
 | P01 | prior α 후보 | 5, 20, 50, 100 (검증 Brier로 선택) | PROPOSED | | §4.2. W2 valid 선택: LFM α=50, LB α=100(격자 끝 → 더 큰 값 확장 후보). docs/w2_results.md §2 |
-| W01 | n_u 정의 | 유효 태그 artist-day 수 | PROPOSED | | §4.4 |
-| W02 | k 후보 | n_u 분포 25/50/75% | PROPOSED | | §4.4 |
-| R01 | 랭킹 식 | B: 무드 필터 → wP*+(1-w)S* | PROPOSED | | §4.5 |
-| R02 | 정규화 | raw vs percentile rank 비교 | PROPOSED | | §4.5 |
+| W01 | n_u 정의 | 유효 태그 artist-day 수 | PROPOSED | | §4.4. W4: eval 사용자 p25/p50/p75 = 257/1,867/5,639 |
+| W02 | k 후보 / w 방식 | n_u 분포 25/50/75% 비교 → **고정 w=0.5 채택 제안** | PROPOSED | | W4 valid NDCG@50: 고정 0.5 = 0.0477, 가변 k=257/1867/5639 = 0.0426/0.0411/0.0443. docs/w4_results.md |
+| R01 | 랭킹 식 | B: 무드 필터 → wP*+(1-w)S* | PROPOSED | | §4.5. W4 test: 결합 0.0513 ≈ 인기도 0.0520 (우위 주장 불가) |
+| R02 | 정규화 | raw vs percentile rank 비교 → percentile 유지 | PROPOSED | | W4 valid: percentile 0.0411 vs raw 0.0354 (k=1,867) |
+| PL03 | 아티스트 다양성 | 한 플레이리스트에 아티스트당 최대 2곡 | PROPOSED | | 팀 정책 가안 (configs/agent.yaml playlist.max_per_artist) |
+| CA02 | 후보 풀 상한 | 무드 필터 후 4,000곡 초과 시 절반 청취자 수 순 + 절반 개인 취향 P 순 | PROPOSED | | 속도용. 자른 수를 rejected_counts.pool_cap 으로 기록 |
+| AG01 | 에이전트 분할 | Concierge → Router / Request / Curator / Explainer / Taste / Memory / Briefing. LLM 은 Request(해석)·Explainer(다듬기)만 기본 사용 | PROPOSED | | docs/agent_backend.md §0 |
+| AG02 | 기억(Memory) | 규칙 추출, 사용자에게 저장 내용 표시, '기억 지워줘'로 삭제, runs/memory/<user 해시>.json (git 제외) | PROPOSED | | 개인정보: 원 user_id 를 파일명에 쓰지 않음 |
 | PL01 | 길이 허용오차 | ±2분 | PROPOSED | | §4.6 |
 | PL02 | novelty 기본 | 30% (정책값) | PROPOSED | | §4.6 |
 | I01 | 이름 정규화 | NFC → 소문자 → trim → 연속 공백 1칸 ('the' 제거 등 없음) | PROPOSED | | W1, src/hamo/data/events.py |

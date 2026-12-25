@@ -9,12 +9,14 @@
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
 
 from hamo.contracts import CONTRACTS, validate_frame
 
@@ -52,12 +54,40 @@ class UserProfile:
     known_track_keys: set[str] | None = None
 
 
+class SparseArtistVecs(Mapping):
+    """artist_key -> dense 벡터 조회를 흉내 내는 희소 행렬 래퍼 (실데이터 12만 아티스트 x 3,550 태그를 dense 로 들면 수 GB)."""
+
+    def __init__(self, matrix, index: dict[str, int]):
+        self.matrix = matrix.tocsr()
+        self.index = index
+
+    def __getitem__(self, key: str) -> np.ndarray:
+        return np.asarray(self.matrix[self.index[key]].todense(), dtype=float).ravel()
+
+    def __contains__(self, key: object) -> bool:
+        return key in self.index
+
+    def __iter__(self):
+        return iter(self.index)
+
+    def __len__(self) -> int:
+        return len(self.index)
+
+    def cosine_all(self, u: np.ndarray) -> dict[str, float]:
+        """모든 아티스트와의 cosine (행 벡터는 L2=1 로 저장돼 있음)."""
+        nu = float(np.linalg.norm(u))
+        if nu == 0:
+            return {}
+        sc = self.matrix @ (u / nu)
+        return dict(zip(self.index, np.asarray(sc).ravel()[list(self.index.values())]))
+
+
 @dataclass
 class TagSpace:
     """아티스트 태그 벡터 공간 (W3 TF-IDF 자리)."""
     vocab: list[str]
     version: str
-    artist_vecs: dict[str, np.ndarray] = field(default_factory=dict)   # vocab 순서 dense, 태그 없는 아티스트는 키 없음
+    artist_vecs: Mapping = field(default_factory=dict)   # artist_key -> vocab 순서 dense 벡터, 태그 없는 아티스트는 키 없음
 
 
 @runtime_checkable
@@ -110,6 +140,8 @@ class ParquetDataSource:
             missing = [c for c in CONTRACTS["catalog"].required if c not in df.columns]
             if missing:
                 raise DataContractError(f"catalog 필수 열 누락: {missing}")
+            if self.cfg.get("catalog_require_duration", False):
+                df = df[df["duration_sec"].notna()].reset_index(drop=True)
             self._catalog = df
             versions = sorted(df["version"].astype(str).unique())
             self.data_version = f"{self.cfg['dataset']}:catalog={'|'.join(versions)}"
@@ -153,29 +185,43 @@ class ParquetDataSource:
                     raise DataContractError(f"{vec_p.name} version 이 유일하지 않음")
                 pos = {t: i for i, t in enumerate(vocab)}
                 df = df[df["tag"].isin(pos)]
-                vecs: dict[str, np.ndarray] = {}
-                for akey, g in df.groupby("artist_key"):
-                    v = np.zeros(len(vocab))
-                    v[[pos[t] for t in g["tag"]]] = g["weight"].to_numpy(dtype=float)
-                    vecs[str(akey)] = v
+                akeys = sorted(df["artist_key"].astype(str).unique())
+                arow = {a: i for i, a in enumerate(akeys)}
+                mat = sparse.csr_matrix((df["weight"].to_numpy(np.float32),
+                                         (df["artist_key"].astype(str).map(arow).to_numpy(), df["tag"].map(pos).to_numpy())),
+                                        shape=(len(akeys), len(vocab)))
+                vecs = SparseArtistVecs(mat, arow)
                 self._tags = TagSpace(vocab, str(df["version"].iloc[0]), vecs)
         return self._tags  # type: ignore[return-value]
 
     def _profiles_df(self) -> pd.DataFrame | None:
         if self._profiles is False:
             p = self._path("profiles_file")
-            self._profiles = pd.read_parquet(p) if p.exists() else None
+            pv = self.cfg.get("profile_version")
+            filters = [("profile_version", "==", pv)] if pv else None
+            self._profiles = pd.read_parquet(p, filters=filters) if p.exists() else None
             if self._profiles is not None:
                 rep = validate_frame(self._profiles, "profiles")
                 if not rep.ok:
                     raise DataContractError(f"profiles 계약 위반: {rep.errors}")
         return self._profiles  # type: ignore[return-value]
 
-    def _known_df(self) -> pd.DataFrame | None:
-        if self._known is False:
-            p = self._path("known_items_file")
-            self._known = pd.read_parquet(p) if p.exists() else None
-        return self._known  # type: ignore[return-value]
+    def _known_df(self, user_id: str) -> pd.DataFrame | None:
+        """사용자 한 명의 들은 곡 (파일이 user_id 정렬이라 행 그룹 필터로 그 사용자만 읽는다)."""
+        p = self._path("known_items_file")
+        if not p.exists():
+            return None
+        return pd.read_parquet(p, columns=["user_id", "artist_key", "track_key", "n_listens", "last_day"],
+                               filters=[("user_id", "==", user_id)])
+
+    def listening_summary(self, user_id: str, top: int = 10) -> pd.DataFrame | None:
+        """TasteAgent 용: 사용자가 가장 많이 들은 아티스트 (기준 시점 이전)."""
+        k = self._known_df(user_id)
+        if k is None or k.empty:
+            return None
+        g = k.groupby("artist_key").agg(n_listens=("n_listens", "sum"), n_tracks=("track_key", "nunique"),
+                                        last_day=("last_day", "max")).reset_index()
+        return g.sort_values("n_listens", ascending=False).head(top)
 
     def profile(self, user_id: str, as_of: str | None = None) -> UserProfile | None:
         df = self._profiles_df()
@@ -189,9 +235,8 @@ class ParquetDataSource:
         r = rows.sort_values("as_of").iloc[-1]
         vec = None if r["profile_vec"] is None else np.asarray(r["profile_vec"], dtype=float)
         known_a = known_t = None
-        kdf = self._known_df()
-        if kdf is not None:
-            k = kdf[kdf["user_id"] == user_id]
+        k = self._known_df(user_id)
+        if k is not None:
             known_a = set(k["artist_key"].dropna())
             known_t = set(k["track_key"].dropna())
         return UserProfile(
@@ -297,6 +342,17 @@ class FixtureDataSource:
             if v is not None:
                 vecs[k] = v
         return TagSpace(FIXTURE_VOCAB, "fixture-vocab-v0", vecs)
+
+    def listening_summary(self, user_id: str, top: int = 10) -> pd.DataFrame | None:
+        p = self.PERSONAS.get(user_id)
+        if p is None or not p["known_tracks"]:
+            return None
+        cat = self._catalog.drop_duplicates("track_key")
+        k = cat[cat["track_key"].isin(p["known_tracks"])]
+        g = k.groupby("artist_key").agg(n_tracks=("track_key", "nunique")).reset_index()
+        g["n_listens"] = g["n_tracks"] * 10
+        g["last_day"] = "2024-12-31"
+        return g.sort_values("n_listens", ascending=False).head(top)
 
     def profile(self, user_id: str, as_of: str | None = None) -> UserProfile | None:
         p = self.PERSONAS.get(user_id)

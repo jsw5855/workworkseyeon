@@ -92,14 +92,16 @@ class CallBudget:
     def model(self) -> str | None:
         return getattr(self.llm, "model", None)
 
-    def complete(self, purpose: str, **kw) -> LLMReply:
-        if self.llm is None:
+    def complete(self, purpose: str, llm: LLMClient | None = None, **kw) -> LLMReply:
+        """llm: 역할별 에이전트가 자기 모델 클라이언트를 넘길 때 사용 (없으면 기본 클라이언트). 호출 상한은 요청 전체에 공통."""
+        client = llm or self.llm
+        if client is None:
             self.calls.append({"purpose": purpose, "ok": False, "error": "disabled"})
             raise LLMError("disabled", "LLM 클라이언트 없음 (키 미설정 또는 --no-llm)")
         if len(self.calls) >= self.max_calls:
             raise LLMError("budget_exceeded", f"max {self.max_calls}")
         try:
-            reply = self.llm.complete(**kw)
+            reply = client.complete(**kw)
         except LLMError as e:
             self.calls.append({"purpose": purpose, "ok": False, "error": e.kind})
             raise
@@ -118,3 +120,32 @@ def make_default_llm(llm_cfg: dict, timeout_sec: float) -> LLMClient | None:
         return AnthropicLLM(llm_cfg, timeout_sec)
     except Exception:  # noqa: BLE001
         return None
+
+
+class RoleBudget:
+    """한 역할(에이전트)용 보기: 자기 모델 클라이언트를 쓰되 호출 기록·상한은 요청 전체 CallBudget 과 공유한다."""
+
+    def __init__(self, parent: CallBudget, llm: LLMClient | None, role: str):
+        self.parent = parent
+        self._llm = llm
+        self.role = role
+
+    @property
+    def llm(self) -> LLMClient | None:
+        return self._llm if self._llm is not None else self.parent.llm
+
+    @property
+    def model(self) -> str | None:
+        return getattr(self.llm, "model", None)
+
+    @property
+    def calls(self) -> list[dict]:
+        return self.parent.calls
+
+    def complete(self, purpose: str, **kw) -> LLMReply:
+        n = len(self.parent.calls)
+        try:
+            return self.parent.complete(purpose, llm=self.llm, **kw)
+        finally:
+            for c in self.parent.calls[n:]:
+                c["agent"] = self.role

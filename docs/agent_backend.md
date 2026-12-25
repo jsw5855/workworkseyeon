@@ -3,7 +3,38 @@
 상태: **뼈대 + 합성 fixture 검증**. 실제 데이터 통합(W8)·팀 승인 전이며, 모든 수치 설정은 PROPOSED.
 fixture 결과는 합성 데이터이므로 추천 성능 주장에 쓰지 않는다.
 
-## 1. 구조
+## 0. v0.2 — 비서형 분할 에이전트 (2026-12-25)
+
+한 에이전트가 모든 일을 하지 않도록 역할별로 나눴다. 진입점은 `ConciergeAgent` 하나이고, 하위 에이전트끼리는 직접 부르지 않는다.
+
+```
+사용자 ─▶ RouterAgent ─┬─ music    ─▶ RequestAgent(해석·병합) ─▶ CuratorAgent(후보·점수·구성·검증) ─▶ ExplainerAgent(설명)
+   (ConciergeAgent)    ├─ taste    ─▶ TasteAgent (취향 카드: 많이 들은 아티스트·태그·무드)
+                       ├─ remember ─▶ MemoryAgent (선호 저장) ─▶ 현재 플레이리스트가 있으면 같은 조건으로 다시 구성
+                       ├─ forget   ─▶ MemoryAgent (삭제)
+                       ├─ history  ─▶ 세션 스냅샷 (만든 당시 그대로)
+                       └─ help     ─▶ BriefingAgent (시간대 인사·제안 칩)
+            모든 응답에 다음 행동 제안 칩 (BriefingAgent), 모든 단계 trace 에 agent 이름
+```
+
+| 에이전트 | 파일 | LLM | 하는 일 |
+| --- | --- | --- | --- |
+| Concierge | `agent/concierge.py` | — | 라우팅 결과에 따라 하위 에이전트 호출, `AssistantTurn`(kind, text, response, taste, memory, suggestions, agents) 반환 |
+| Router | `agent/router.py` | 선택 (`agents.router.use_llm`, 기본 off) | 규칙으로 의도 6종 분류, 애매하면 music |
+| Request | `agent/roles.py` | 예 (구조화 출력, 실패 시 규칙) | 자연어 → `ParsedRequest`, 세션 조건 병합 |
+| Curator | `agent/curator.py` | 아니오 | 후보 필터(무드·제외 태그·풀 상한) → R=wP*+(1−w)S* → 플레이리스트(아티스트당 2곡) → 검증 |
+| Explainer | `agent/roles.py` | 선택 (다듬기만) | 근거 템플릿 설명, LLM 문장 다듬기(숫자·ID 대조) |
+| Taste | `agent/taste.py` | 아니오 | 프로필 상위 태그, 많이 들은 아티스트, 태그 기반 무드 추정, w |
+| Memory | `agent/memory.py` | 아니오 (규칙) | "앞으로 X 빼줘 / 기본 N분 / 새 곡 위주" → `runs/memory/<user 해시>.json` → `saved_settings` |
+| Briefing | `agent/briefing.py` | 아니오 | 시간대 인사, 상황 제안 칩, 결과 뒤 후속 칩 |
+
+- 역할별 모델/effort: `configs/agent.yaml` 의 `agents.<role>` (비우면 `llm.default_model` = `claude-opus-5-5`). 한 요청의 LLM 호출 수는 역할이 달라도 `CallBudget` 하나로 합산 상한.
+- 기억은 사용자에게 무엇을 기억했는지 그대로 보여 주고 "기억 지워줘"로 삭제한다. 파일명은 user_id 해시.
+- 실데이터 속도(LLM 끔, 2026-12-25 측정): 데이터 로드 1.3초(1회), 추천 요청 약 2.7초, 취향 요청 0.1~0.3초. 병목이던 아티스트 이름 색인(요청당 약 14초)을 카탈로그당 1회로 캐시했다.
+- 기본값 변경(W4 근거): `personal.mode: fixed`, `fixed_w: 0.5` (docs/w4_results.md), `candidates.max_pool: 4000`, `playlist.max_per_artist: 2`, `data.catalog_require_duration: true`.
+- UI: `app/hamo_app.py` (Streamlit, `uv sync --extra ui` → `uv run streamlit run app/hamo_app.py`).
+
+## 1. 구조 (추천 파이프라인 단계)
 
 ```
 자연어 ─▶ parse ─▶ validate/merge ─▶ candidates ─▶ score/rank ─▶ playlist ─▶ validate ─▶ explain ─▶ AgentResponse
