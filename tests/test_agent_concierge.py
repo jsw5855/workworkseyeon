@@ -106,3 +106,15 @@ def test_briefing_daypart():
     assert "퇴근" in " ".join(b.greet(datetime(2026, 12, 25, 19, 0)).chips)
     assert "잠들기" in " ".join(b.greet(datetime(2026, 12, 25, 23, 30)).chips)
     assert b.greet(datetime(2026, 12, 25, 2, 0)).daypart == "밤"
+
+
+def test_memory_scope_separates_shared_demo_sessions(concierge):
+    """공유 데모: 같은 페르소나라도 브라우저 세션(scope)마다 기억이 따로다."""
+    a = concierge.start("u_rich", memory_scope="sessA")
+    b = concierge.start("u_rich", memory_scope="sessB")
+    concierge.handle("앞으로 기본 길이는 40분으로 해줘", a)
+    assert concierge.memory.load(a.memory_id)
+    assert not concierge.memory.load(b.memory_id)
+    assert not concierge.memory.load("u_rich")
+    plain = concierge.start("u_rich")
+    assert plain.memory_id == "u_rich"

@@ -1,0 +1,24 @@
+{
+  "built_from": "data/processed (ListenBrainz 2023–2025 + MusicBrainz 2026-12-23 태그)",
+  "max_tracks": 40000,
+  "per_artist": 15,
+  "profile_version": "taste_demo_v1",
+  "n_tracks": 40000,
+  "n_artists": 12278,
+  "n_personas": 3,
+  "known_items_rows": 13570,
+  "size_mb": {
+    "listenbrainz/artist_prior.parquet": 0.51,
+    "listenbrainz/catalog.parquet": 2.97,
+    "listenbrainz/profiles.parquet": 0.01,
+    "listenbrainz/user_known_items.parquet": 0.21,
+    "listenbrainz/user_stats.parquet": 0.01,
+    "w3/artist_tag_vectors.parquet": 0.66,
+    "w3/tag_vocab.parquet": 0.04
+  },
+  "total_mb": 4.41,
+  "license": {
+    "listenbrainz": "CC0 1.0",
+    "musicbrainz_tags": "CC BY-NC-SA 3.0"
+  }
+}

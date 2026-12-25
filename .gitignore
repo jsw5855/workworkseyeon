@@ -9,6 +9,8 @@ artifacts/*
 !**/.gitkeep
 runs/
 *.parquet
+# 공개 데모 묶음만 예외 (scripts/build_demo_bundle.py, 결정 DS01)
+!demo/data/**/*.parquet
 *.tar.gz
 *.tsv
 

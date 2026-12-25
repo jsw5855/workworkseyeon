@@ -48,6 +48,11 @@ class AssistantSession:
     user_id: str
     state: SessionState
     turns: list[AssistantTurn] = field(default_factory=list)
+    memory_key: str = ""                         # 기억 저장 키. 비면 user_id (공유 데모에서는 브라우저 세션별로 분리)
+
+    @property
+    def memory_id(self) -> str:
+        return self.memory_key or self.user_id
 
 
 def role_llms(settings: dict) -> dict[str, LLMClient | None]:
@@ -77,10 +82,12 @@ class ConciergeAgent:
         self.trace_path = Path(trace_path)
 
     # ------------------------------------------------------------------ session
-    def start(self, user_id: str, as_of: str | None = None) -> AssistantSession:
-        mem = self.memory.load(user_id)
+    def start(self, user_id: str, as_of: str | None = None, memory_scope: str | None = None) -> AssistantSession:
+        """memory_scope 를 주면 기억을 (user_id, scope) 단위로 따로 둔다 — 여러 사람이 같은 페르소나를 쓰는 공유 데모용."""
+        key = f"{user_id}@{memory_scope}" if memory_scope else user_id
+        mem = self.memory.load(key)
         st = self.recommender.new_session(user_id, as_of, saved_settings=MemoryAgent.as_saved_settings(mem))
-        return AssistantSession(user_id, st)
+        return AssistantSession(user_id, st, memory_key=key)
 
     def welcome(self, sess: AssistantSession, now: datetime | None = None) -> AssistantTurn:
         try:
@@ -89,7 +96,7 @@ class ConciergeAgent:
             card = None
         b = self.briefing.greet(now, card)
         return AssistantTurn("help", b.greeting, Route("help", "system"), taste=card, suggestions=b.chips,
-                             memory=MemoryAgent.describe(self.memory.load(sess.user_id)), agents=["briefing", "taste"])
+                             memory=MemoryAgent.describe(self.memory.load(sess.memory_id)), agents=["briefing", "taste"])
 
     # ------------------------------------------------------------------ main
     def handle(self, text: str, sess: AssistantSession, use_llm_explain: bool | None = None) -> AssistantTurn:
@@ -142,10 +149,10 @@ class ConciergeAgent:
         if not up.added:
             tr.log("memory", agent="memory", added={}, note="nothing_extracted")
             return AssistantTurn("memory", "무엇을 기억하면 될지 잘 모르겠어요. 예: '앞으로 메탈은 빼줘', '기본 길이는 40분으로 해줘'.",
-                                 route, memory=MemoryAgent.describe(self.memory.load(sess.user_id)),
+                                 route, memory=MemoryAgent.describe(self.memory.load(sess.memory_id)),
                                  suggestions=["앞으로 메탈은 빼줘", "기본 길이는 40분으로 해줘", "새로운 곡 위주로 기억해줘"],
                                  agents=["router", "memory"])
-        mem = self.memory.apply(sess.user_id, up)
+        mem = self.memory.apply(sess.memory_id, up)
         sess.state.saved_settings = MemoryAgent.as_saved_settings(mem)
         tr.log("memory", agent="memory", added=up.added)
         said = MemoryAgent.describe(up.added)
@@ -164,7 +171,7 @@ class ConciergeAgent:
                              suggestions=self.briefing.greet().chips, agents=["router", "memory"])
 
     def _forget(self, text, sess, route, tr, _):
-        self.memory.forget(sess.user_id)
+        self.memory.forget(sess.memory_id)
         sess.state.saved_settings = {}
         tr.log("memory", agent="memory", forgot=True)
         return AssistantTurn("memory", "기억해 둔 선호를 모두 지웠어요.", route, memory=[],

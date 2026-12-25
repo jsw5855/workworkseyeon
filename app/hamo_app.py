@@ -12,11 +12,15 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import html
+import json
 import sys
+import uuid
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
@@ -177,11 +181,24 @@ E = html.escape
 
 
 # ---------------------------------------------------------------- 백엔드 준비 (캐시)
+# 데이터 모드: real = data/processed (이 PC의 전체 실데이터, git 제외), demo = demo/data (공개 저장소의 작은 묶음,
+# scripts/build_demo_bundle.py), fixture = 코드 안의 합성 데이터. 있는 것만 고를 수 있게 한다.
+DATA_DIRS = {"real": "data/processed", "demo": "demo/data"}
+MODE_KO = {"real": "실데이터", "demo": "데모 데이터", "fixture": "합성 데이터"}
+FEEDBACK_REPO = "https://github.com/jsw5855/workworkseyeon"
+
+
+def available_modes() -> list[str]:
+    return [m for m, d in DATA_DIRS.items() if (ROOT / d / "listenbrainz" / "catalog.parquet").exists()] + ["fixture"]
+
+
 @st.cache_resource(show_spinner="데이터를 불러오는 중…")
 def get_data(mode: str):
     s = load_agent_settings()
     if mode == "fixture":
         return FixtureDataSource(), s
+    s = copy.deepcopy(s)
+    s["data"]["processed_dir"] = DATA_DIRS[mode]
     ds = ParquetDataSource(ROOT, s["data"])
     _ = (ds.catalog(), ds.artist_prior(), ds.tag_space())
     return ds, s
@@ -200,7 +217,7 @@ def demo_personas(mode: str) -> list[tuple[str, str, str]]:
     if mode == "fixture":
         return [("기록 많은 사용자", "u_rich", "합성 데이터"), ("기록 적은 사용자", "u_sparse", "합성 데이터"),
                 ("새 사용자", "u_notag", "합성 데이터")]
-    d = ROOT / "data" / "processed" / "listenbrainz"
+    d = ROOT / DATA_DIRS[mode] / "listenbrainz"
     prof = pd.read_parquet(d / "profiles.parquet", columns=["user_id", "n_valid_artist_days", "profile_version"],
                            filters=[("profile_version", "==", "taste_demo_v1")])
     us = pd.read_parquet(d / "user_stats.parquet", columns=["user_id", "flag_abnormal_rate"])
@@ -279,11 +296,43 @@ def taste_html(card, title: str = "내 취향 요약", show_artists: bool = True
     return f'<div class="taste"><h4>{E(title)}</h4>{tags}{arts}{mood_block}{mix}</div>'
 
 
+
+# ---------------------------------------------------------------- 피드백 (공유 데모에서 팀원 의견 모으기)
+def collect_feedback() -> list[dict]:
+    """플레이리스트마다 남긴 👍/👎·메모를 모은다 (위젯 값은 session_state 에 있다)."""
+    rows = []
+    for rid, c in st.session_state.get("fb_ctx", {}).items():
+        v = st.session_state.get(f"fb-{rid}")
+        m = (st.session_state.get(f"fbm-{rid}") or "").strip()
+        if v is None and not m:
+            continue
+        rows.append({**c, "verdict": None if v is None else ("👍" if v == 1 else "👎"), "memo": m})
+    return rows
+
+
+def feedback_body(meta: dict, overall: str, rows: list[dict]) -> str:
+    cell = lambda x: str(x).replace("|", "/").replace("\n", " ")  # noqa: E731
+    lines = ["## 하모 화면 피드백", "",
+             f"- 데이터: {meta['data']} · 사용자: {meta['persona']} · Claude 연결: {meta['claude']}", "",
+             "### 전체 의견", overall.strip() or "(없음)", ""]
+    if rows:
+        lines += ["### 플레이리스트별 평가", "| 요청 | 결과 | 평가 | 메모 |", "| --- | --- | --- | --- |"]
+        lines += [f"| {cell(r['request'])} | {cell(r['title'])} · {r['minutes']}분 · {r['tracks']}곡 · {r['status']} "
+                  f"| {r['verdict'] or '-'} | {cell(r['memo']) or '-'} |" for r in rows]
+    return "\n".join(lines)
+
+
+def issue_url(body: str) -> str:
+    body = body if len(body) <= 5500 else body[:5500] + "\n\n…(길어서 잘림 — 나머지는 JSON 파일로 첨부해 주세요)"
+    return f"{FEEDBACK_REPO}/issues/new?title={quote('[피드백] 하모 화면')}&body={quote(body)}"
+
+
 # ---------------------------------------------------------------- 사이드바: 설정
 with st.sidebar:
     st.markdown('<div class="side-h">들어볼 사람</div>', unsafe_allow_html=True)
-    mode = st.segmented_control("데이터", ["real", "fixture"], default="real", label_visibility="collapsed",
-                                format_func=lambda m: "실데이터" if m == "real" else "합성 데이터") or "real"
+    modes = available_modes()
+    mode = st.segmented_control("데이터", modes, default=modes[0], label_visibility="collapsed",
+                                format_func=MODE_KO.get) or modes[0]
     try:
         personas = demo_personas(mode)
     except Exception as e:  # noqa: BLE001
@@ -295,9 +344,12 @@ with st.sidebar:
 
 use_llm = st.session_state.get("use_llm", False)
 concierge = get_concierge(mode, use_llm)
+if "sid" not in st.session_state:          # 브라우저 세션 id: 공유 데모에서 기억·피드백을 사람별로 나눈다
+    st.session_state.sid = uuid.uuid4().hex[:10]
+    st.session_state.fb_ctx = {}
 key = f"{mode}|{user_id}|{use_llm}"
 if st.session_state.get("key") != key:
-    sess = concierge.start(user_id)
+    sess = concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
     st.session_state.key = key
     st.session_state.sess = sess
     st.session_state.turns = [("assistant", concierge.welcome(sess))]
@@ -322,7 +374,7 @@ with st.sidebar:
         st.markdown('<div class="side-card pf-sub">기록이 없어요. 많은 사람이 오래 듣는 곡 위주로 추천해요.</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="side-h">기억해 둔 것</div>', unsafe_allow_html=True)
-    mem_lines = MemoryAgent.describe(concierge.memory.load(user_id))
+    mem_lines = MemoryAgent.describe(concierge.memory.load(sess.memory_id))
     if mem_lines:
         st.markdown("".join(f'<div class="mem">📌 {E(m)}</div>' for m in mem_lines), unsafe_allow_html=True)
     else:
@@ -332,6 +384,23 @@ with st.sidebar:
     steps = "".join(f'<div class="step {"on" if k in last_agents else ""}"><i></i><div><b>{n}</b><small>{d}</small></div></div>'
                     for k, n, d in AGENT_LABELS)
     st.markdown(f'<div class="side-card flow">{steps}</div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="side-h">피드백</div>', unsafe_allow_html=True)
+    fb_rows = collect_feedback()
+    n_up = sum(r["verdict"] == "👍" for r in fb_rows)
+    n_down = sum(r["verdict"] == "👎" for r in fb_rows)
+    with st.expander(f"💬 피드백 보내기 · 평가 {len(fb_rows)}개 (👍 {n_up} / 👎 {n_down})"):
+        st.caption("플레이리스트 아래 👍/👎와 메모가 여기 모여요. 전체 의견을 적고 GitHub 이슈로 보내 주세요.")
+        overall = st.text_area("전체 의견", key="fb_overall", height=110, label_visibility="collapsed",
+                               placeholder="좋았던 점, 헷갈린 점, 바꿨으면 하는 점…")
+        meta = {"data": MODE_KO[mode], "persona": label, "claude": "켜짐" if use_llm else "꺼짐"}
+        body = feedback_body(meta, overall, fb_rows)
+        st.link_button("GitHub 이슈로 보내기", issue_url(body), use_container_width=True, type="primary",
+                       disabled=not (overall.strip() or fb_rows))
+        st.download_button("피드백 파일 받기 (JSON)", use_container_width=True, file_name="hamo_feedback.json",
+                           mime="application/json", disabled=not (overall.strip() or fb_rows),
+                           data=json.dumps({**meta, "overall": overall, "playlists": fb_rows,
+                                            "at": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False, indent=2))
 
     st.markdown('<div class="side-h">설정</div>', unsafe_allow_html=True)
     st.toggle("Claude 연결 사용", key="use_llm",
@@ -368,7 +437,7 @@ def badges(t) -> str:
     return "".join(b)
 
 
-def render_playlist(turn: AssistantTurn):
+def render_playlist(turn: AssistantTurn, req: str | None = None):
     r = turn.response
     p, spec = r.playlist, r.spec
     ok = r.status == "ok"
@@ -420,16 +489,26 @@ def render_playlist(turn: AssistantTurn):
         if r.rejected_counts:
             st.caption("후보에서 뺀 곡 수: " + ", ".join(f"{k} {v:,}" for k, v in r.rejected_counts.items()))
         st.caption(f"trace: {r.request_id}")
+    rid = r.request_id
+    st.session_state.setdefault("fb_ctx", {})[rid] = {
+        "request": req or "", "title": ctx_label(spec.context), "status": status,
+        "minutes": round(p.duration_actual_sec / 60), "tracks": len(r.tracks)}
+    c1, c2 = st.columns([1, 5], vertical_alignment="center")
+    with c1:
+        st.feedback("thumbs", key=f"fb-{rid}")
+    with c2:
+        st.text_input("메모", key=f"fbm-{rid}", placeholder="이 플레이리스트에 한마디 (선택) — 사이드바 '피드백'에 모여요",
+                      label_visibility="collapsed")
 
 
-def render_turn(role: str, turn):
+def render_turn(role: str, turn, req: str | None = None):
     if role == "user":
         st.markdown(f'<div class="me"><div>{E(turn)}</div></div>', unsafe_allow_html=True)
         return
     with st.chat_message("assistant", avatar="🎧"):
         st.markdown(f'<div class="say">{E(turn.text)}</div>', unsafe_allow_html=True)
         if turn.kind == "playlist" and turn.response and turn.response.tracks:
-            render_playlist(turn)
+            render_playlist(turn, req)
         elif turn.kind == "taste" and turn.taste:
             st.markdown(taste_html(turn.taste), unsafe_allow_html=True)
         elif turn.kind == "memory" and turn.memory:
@@ -445,8 +524,11 @@ def render_turn(role: str, turn):
                         unsafe_allow_html=True)
 
 
+prev_user = None
 for role, turn in st.session_state.turns:
-    render_turn(role, turn)
+    render_turn(role, turn, prev_user)
+    if role == "user":
+        prev_user = turn
 
 # 마지막 비서 응답의 제안 칩
 last = next((t for r, t in reversed(st.session_state.turns) if r == "assistant"), None)
@@ -467,3 +549,8 @@ if text:
         turn = concierge.handle(text, sess)
     st.session_state.turns.append(("assistant", turn))
     st.rerun()
+
+st.markdown(
+    '<div class="pl-foot" style="text-align:center;margin-top:28px">데이터: ListenBrainz 청취 기록 2023–2025 (CC0) · '
+    'MusicBrainz 태그·장르 (CC BY-NC-SA 3.0, 장르로 추정한 무드 포함) · 비상업 연구용 PoC</div>',
+    unsafe_allow_html=True)

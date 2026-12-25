@@ -1,0 +1,13 @@
+# Streamlit Community Cloud 배포용 (진입점 폴더의 이 파일을 먼저 읽는다). 로컬은 `uv sync --extra ui`.
+numpy==2.4.6
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.9.1
+scipy==1.17.1
+pydantic==2.14.4
+pyyaml==6.0.5
+python-dotenv==1.2.4
+anthropic==2.25.0
+duckdb==2.0.1
+orjson==3.13.0
+streamlit==1.69.0
