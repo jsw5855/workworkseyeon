@@ -2,7 +2,7 @@
 
 장기 재청취 지속성(전체 청취자 패턴)과 개인 취향을 결합하는 데이터 기반 음악 추천 에이전트 — 검증 가능한 연구 PoC.
 
-설계 근거: [docs/audit_roadmap_v0.9.md](docs/audit_roadmap_v0.9.md) · 결정 기록: [docs/decision_log.md](docs/decision_log.md)
+설계 근거: [docs/audit_roadmap_v0.9.md](docs/audit_roadmap_v0.9.md) · 결정 기록: [docs/decision_log.md](docs/decision_log.md) · 진행 상황: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 설치
 
