@@ -95,6 +95,15 @@ C·D는 처음엔 합성 fixture로 개발하므로 `lastfm1k/`만 있어도 충
 - `artist_prior.parquet`: 아티스트별 S_a. `version` 이 `full_all_labeled_*` 인 행이 시연용, `eval_train_users_*` 는 평가용. `n_valid`·`k_sustained`(원래 쌍 수), `n_eff`·`k_eff`(기여 상한 적용), `prior_status`(유효 n ≥ 20 이면 observed).
 - 결과 해설: [w2_results.md](w2_results.md)
 
+### W3 산출물 (`scripts/build_catalog.py`) — 태그 파생물은 CC BY-NC-SA 3.0 (MusicBrainz), 출처 표시·비상업
+
+- `listenbrainz/catalog.parquet`: 시연용 곡 카탈로그 (133만 곡). `duration_sec`(null 이면 길이 모름, `duration_status` 에 사유), `tags`(아티스트 상위 5 태그), `valence`/`energy`/`acousticness`/`mood_confidence`(아티스트 태그 기반 **대리지표**, null = 추정 불가), `S_a`/`n_eff`/`prior_status`, `n_users`(비정상 의심 제외 청취자 수). 추천 후보는 보통 `duration_sec`·`energy` 가 있고 `prior_status='observed'` 인 곡(약 47만 곡).
+- `w3/mb_artist_match.parquet`: 우리 artist_key ↔ MusicBrainz MBID, `match_status`(mbid / name_unique / name_ambiguous / name_not_found / mbid_not_found).
+- `w3/artist_tags.parquet`: 아티스트별 태그(`tag`, `votes`, `source`=genre/tag).
+- `w3/artist_tag_vectors.parquet`: TF-IDF 태그 벡터 long 포맷(`artist_key`, `tag`, `weight`, `version`), 아티스트별 L2=1. W4 개인 취향 P 입력.
+- `w3/tag_vocab.parquet`, `w3/artist_mood.parquet`: 어휘(df, idf)와 아티스트 무드 추정.
+- 결과 해설: [w3_results.md](w3_results.md)
+
 ### 기타
 
 - `quality_report.json`: 행 수, 분포 분위수, 매핑 비율, 연도별 청취 수 등 전체 품질 수치

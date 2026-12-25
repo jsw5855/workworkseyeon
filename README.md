@@ -42,8 +42,10 @@ src/hamo/trace.py      Recommendation Trace JSONL (§5.3)
 src/hamo/data/         W1 정제·식별자 (events.py)
 src/hamo/labels/       W2 신규 발견 쌍·라벨·분할 (pairs.py)
 src/hamo/models/       W2 전체 지속률 S_a (prior.py), p_sustain 모델·지표 (sustain.py)
+src/hamo/catalog/      W3 MusicBrainz 태그 추출·매칭·TF-IDF·무드(tags.py), 곡 카탈로그(tracks.py)
+configs/mood_lexicon.yaml  W3 태그→무드 사전 (PROPOSED, 팀 검수 대상)
 scripts/               취득·검증·실행 스크립트
-docs/                  로드맵, 결정 기록, 데이터 안내(DATA_GUIDE), 결과(w2_results)
+docs/                  로드맵, 결정 기록, 데이터 안내(DATA_GUIDE), 결과(w2_results, w3_results)
 data/ artifacts/       산출물 (gitignore)
 ```
 
@@ -57,6 +59,17 @@ uv run python scripts/run_w2.py build listenbrainz   # 약 15초
 uv run python scripts/run_w2.py evaluate             # 약 1분, docs/results/w2_results.json 생성
 ```
 
+## W3 실행 (태그·무드·카탈로그)
+
+MusicBrainz JSON 덤프 `artist.tar.xz`(1.79GB, 20261223-001001)를 `data/raw/musicbrainz/`에 받아야 한다.
+태그·장르는 **CC BY-NC-SA 3.0** — 파생 파일은 git에 넣지 말고 출처를 표시한다. 결과 해설: [docs/w3_results.md](docs/w3_results.md)
+
+```powershell
+uv run python scripts/build_catalog.py extract   # 약 3~4분, data/interim/mb_artists.parquet
+uv run python scripts/build_catalog.py tags      # 약 1분, 매칭·태그
+uv run python scripts/build_catalog.py build     # 약 3분, 벡터·무드·catalog.parquet + docs/results/w3_results.json
+```
+
 ## 작업 패키지 (담당자는 팀이 결정)
 
 | WP | 작업 | 선행 |
@@ -64,7 +77,7 @@ uv run python scripts/run_w2.py evaluate             # 약 1분, docs/results/w2
 | W0 | 원본/권한/환경, 계약 | — (이 골격) |
 | W1 | 파싱·식별자·EDA → events.parquet (완료, PROPOSED) | W0 |
 | W2 | 라벨·분할·모델·prior (1차 완료, PROPOSED) | W1 |
-| W3 | 카탈로그·태그·무드 | W0, W1 key |
+| W3 | 카탈로그·태그·무드 (1차 완료, PROPOSED) | W0, W1 key |
 | W4 | 개인 취향·랭커·가중치 실험 | W1–W3 |
 | W5 | 플레이리스트 + validator | W0, W4 |
 | W6 | Claude 파서·오케스트레이터·설명 | W0, W4, W5 |

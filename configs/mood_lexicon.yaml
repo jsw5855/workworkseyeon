@@ -1,0 +1,269 @@
+# 태그 → 무드 차원 사전 (W3, status: PROPOSED)
+#
+# 값은 0~1. valence = 밝음/긍정(0 어두움 ~ 1 밝음), energy = 강도·속도(0 잔잔 ~ 1 격렬),
+# acousticness = 어쿠스틱 악기 비중(0 전자·디스토션 ~ 1 어쿠스틱).
+# 음향 측정값이 아니라 장르·태그에 대한 **사람의 사전 판단**이다(로드맵 §3.6, §4.5).
+# 확신이 없는 차원은 비워 둔다(그 차원은 다른 태그로만 추정되거나 null).
+# 국가·연대·직업·밈 태그(british, 2010s, composer 등)는 넣지 않는다.
+# 팀 검수 후 수정하고 version 을 올릴 것. 검수 방법: docs/w3_results.md §무드 검수.
+version: mood_lexicon_v1
+status: PROPOSED
+tags:
+  # --- pop
+  pop: {valence: 0.70, energy: 0.65, acousticness: 0.25}
+  dance-pop: {valence: 0.80, energy: 0.80, acousticness: 0.10}
+  electropop: {valence: 0.70, energy: 0.75, acousticness: 0.10}
+  synth-pop: {valence: 0.60, energy: 0.65, acousticness: 0.10}
+  synthpop: {valence: 0.60, energy: 0.65, acousticness: 0.10}
+  indie pop: {valence: 0.65, energy: 0.55, acousticness: 0.40}
+  art pop: {valence: 0.50, energy: 0.50, acousticness: 0.35}
+  alternative pop: {valence: 0.55, energy: 0.60, acousticness: 0.30}
+  alt-pop: {valence: 0.55, energy: 0.60, acousticness: 0.30}
+  teen pop: {valence: 0.80, energy: 0.70, acousticness: 0.20}
+  bubblegum pop: {valence: 0.90, energy: 0.75, acousticness: 0.15}
+  k-pop: {valence: 0.75, energy: 0.75, acousticness: 0.15}
+  kpop: {valence: 0.75, energy: 0.75, acousticness: 0.15}
+  j-pop: {valence: 0.75, energy: 0.70, acousticness: 0.20}
+  mandopop: {valence: 0.60, energy: 0.50, acousticness: 0.35}
+  europop: {valence: 0.80, energy: 0.75, acousticness: 0.10}
+  latin pop: {valence: 0.80, energy: 0.70, acousticness: 0.30}
+  pop rock: {valence: 0.65, energy: 0.70, acousticness: 0.30}
+  power pop: {valence: 0.75, energy: 0.75, acousticness: 0.30}
+  soft rock: {valence: 0.60, energy: 0.40, acousticness: 0.55}
+  adult contemporary: {valence: 0.60, energy: 0.40, acousticness: 0.50}
+  chamber pop: {valence: 0.55, energy: 0.40, acousticness: 0.70}
+  baroque pop: {valence: 0.60, energy: 0.45, acousticness: 0.70}
+  psychedelic pop: {valence: 0.60, energy: 0.55, acousticness: 0.35}
+  dream pop: {valence: 0.45, energy: 0.35, acousticness: 0.30}
+  bedroom pop: {valence: 0.50, energy: 0.35, acousticness: 0.40}
+  hyperpop: {valence: 0.60, energy: 0.90, acousticness: 0.05}
+  ambient pop: {valence: 0.45, energy: 0.30, acousticness: 0.30}
+  jangle pop: {valence: 0.70, energy: 0.60, acousticness: 0.50}
+  noise pop: {valence: 0.50, energy: 0.70, acousticness: 0.20}
+  sophisti-pop: {valence: 0.65, energy: 0.45, acousticness: 0.35}
+  pop soul: {valence: 0.65, energy: 0.55, acousticness: 0.40}
+  ballad: {valence: 0.35, energy: 0.25, acousticness: 0.65}
+  piano rock: {valence: 0.55, energy: 0.55, acousticness: 0.60}
+  easy listening: {valence: 0.65, energy: 0.25, acousticness: 0.65}
+  traditional pop: {valence: 0.65, energy: 0.35, acousticness: 0.70}
+  boy band: {valence: 0.75, energy: 0.65, acousticness: 0.20}
+  idol: {valence: 0.75, energy: 0.75, acousticness: 0.15}
+  # --- rock
+  rock: {valence: 0.50, energy: 0.75, acousticness: 0.25}
+  alternative rock: {valence: 0.45, energy: 0.75, acousticness: 0.25}
+  alt rock: {valence: 0.45, energy: 0.75, acousticness: 0.25}
+  indie rock: {valence: 0.50, energy: 0.70, acousticness: 0.30}
+  classic rock: {valence: 0.55, energy: 0.75, acousticness: 0.30}
+  hard rock: {valence: 0.45, energy: 0.85, acousticness: 0.15}
+  art rock: {valence: 0.40, energy: 0.60, acousticness: 0.35}
+  progressive rock: {valence: 0.45, energy: 0.65, acousticness: 0.35}
+  psychedelic rock: {valence: 0.50, energy: 0.65, acousticness: 0.30}
+  experimental rock: {valence: 0.35, energy: 0.65, acousticness: 0.25}
+  garage rock: {valence: 0.55, energy: 0.85, acousticness: 0.20}
+  garage rock revival: {valence: 0.55, energy: 0.85, acousticness: 0.20}
+  post-punk: {valence: 0.30, energy: 0.70, acousticness: 0.20}
+  post-punk revival: {valence: 0.45, energy: 0.75, acousticness: 0.20}
+  new wave: {valence: 0.60, energy: 0.70, acousticness: 0.15}
+  britpop: {valence: 0.60, energy: 0.70, acousticness: 0.30}
+  grunge: {valence: 0.25, energy: 0.80, acousticness: 0.15}
+  post-grunge: {valence: 0.35, energy: 0.75, acousticness: 0.20}
+  shoegaze: {valence: 0.35, energy: 0.60, acousticness: 0.15}
+  post-rock: {valence: 0.35, energy: 0.50, acousticness: 0.40}
+  slowcore: {valence: 0.20, energy: 0.20, acousticness: 0.55}
+  math rock: {valence: 0.50, energy: 0.70, acousticness: 0.30}
+  noise rock: {valence: 0.25, energy: 0.85, acousticness: 0.10}
+  space rock: {valence: 0.40, energy: 0.55, acousticness: 0.20}
+  stoner rock: {valence: 0.40, energy: 0.75, acousticness: 0.15}
+  blues rock: {valence: 0.45, energy: 0.70, acousticness: 0.40}
+  southern rock: {valence: 0.60, energy: 0.70, acousticness: 0.40}
+  folk rock: {valence: 0.55, energy: 0.50, acousticness: 0.70}
+  country rock: {valence: 0.60, energy: 0.60, acousticness: 0.55}
+  acoustic rock: {valence: 0.55, energy: 0.45, acousticness: 0.80}
+  glam rock: {valence: 0.70, energy: 0.75, acousticness: 0.20}
+  gothic rock: {valence: 0.20, energy: 0.60, acousticness: 0.20}
+  surf rock: {valence: 0.75, energy: 0.75, acousticness: 0.35}
+  rock and roll: {valence: 0.75, energy: 0.75, acousticness: 0.45}
+  arena rock: {valence: 0.60, energy: 0.80, acousticness: 0.20}
+  j-rock: {valence: 0.55, energy: 0.80, acousticness: 0.20}
+  emo: {valence: 0.25, energy: 0.75, acousticness: 0.25}
+  midwest emo: {valence: 0.35, energy: 0.65, acousticness: 0.35}
+  slacker rock: {valence: 0.50, energy: 0.50, acousticness: 0.35}
+  # --- punk / metal (에너지 높음, 밝기 낮음)
+  punk: {valence: 0.45, energy: 0.90, acousticness: 0.10}
+  punk rock: {valence: 0.45, energy: 0.90, acousticness: 0.10}
+  pop punk: {valence: 0.65, energy: 0.85, acousticness: 0.10}
+  hardcore punk: {valence: 0.30, energy: 0.95, acousticness: 0.05}
+  post-hardcore: {valence: 0.30, energy: 0.85, acousticness: 0.10}
+  skate punk: {valence: 0.55, energy: 0.90, acousticness: 0.10}
+  ska punk: {valence: 0.75, energy: 0.85, acousticness: 0.20}
+  screamo: {valence: 0.15, energy: 0.90, acousticness: 0.10}
+  metal: {valence: 0.25, energy: 0.90, acousticness: 0.05}
+  heavy metal: {valence: 0.30, energy: 0.90, acousticness: 0.05}
+  alternative metal: {valence: 0.25, energy: 0.85, acousticness: 0.05}
+  nu metal: {valence: 0.20, energy: 0.90, acousticness: 0.05}
+  metalcore: {valence: 0.20, energy: 0.95, acousticness: 0.05}
+  melodic metalcore: {valence: 0.25, energy: 0.90, acousticness: 0.05}
+  deathcore: {valence: 0.10, energy: 0.95, acousticness: 0.05}
+  death metal: {valence: 0.10, energy: 0.95, acousticness: 0.05}
+  melodic death metal: {valence: 0.20, energy: 0.90, acousticness: 0.05}
+  black metal: {valence: 0.10, energy: 0.90, acousticness: 0.05}
+  doom metal: {valence: 0.10, energy: 0.60, acousticness: 0.10}
+  sludge metal: {valence: 0.10, energy: 0.75, acousticness: 0.05}
+  thrash metal: {valence: 0.25, energy: 0.95, acousticness: 0.05}
+  power metal: {valence: 0.55, energy: 0.90, acousticness: 0.05}
+  symphonic metal: {valence: 0.35, energy: 0.80, acousticness: 0.20}
+  progressive metal: {valence: 0.30, energy: 0.85, acousticness: 0.10}
+  gothic metal: {valence: 0.20, energy: 0.75, acousticness: 0.10}
+  industrial metal: {valence: 0.20, energy: 0.90, acousticness: 0.05}
+  groove metal: {valence: 0.25, energy: 0.90, acousticness: 0.05}
+  glam metal: {valence: 0.60, energy: 0.85, acousticness: 0.10}
+  speed metal: {valence: 0.30, energy: 0.95, acousticness: 0.05}
+  djent: {valence: 0.25, energy: 0.90, acousticness: 0.05}
+  post-metal: {valence: 0.20, energy: 0.70, acousticness: 0.10}
+  rap metal: {valence: 0.30, energy: 0.90, acousticness: 0.05}
+  rap rock: {valence: 0.40, energy: 0.85, acousticness: 0.10}
+  kawaii metal: {valence: 0.70, energy: 0.90, acousticness: 0.05}
+  industrial: {valence: 0.20, energy: 0.80, acousticness: 0.05}
+  industrial rock: {valence: 0.25, energy: 0.80, acousticness: 0.05}
+  # --- hip hop / r&b
+  hip hop: {valence: 0.55, energy: 0.70, acousticness: 0.10}
+  hip-hop: {valence: 0.55, energy: 0.70, acousticness: 0.10}
+  rap: {valence: 0.50, energy: 0.70, acousticness: 0.10}
+  pop rap: {valence: 0.65, energy: 0.70, acousticness: 0.10}
+  trap: {valence: 0.40, energy: 0.75, acousticness: 0.05}
+  trap music: {valence: 0.40, energy: 0.75, acousticness: 0.05}
+  cloud rap: {valence: 0.35, energy: 0.45, acousticness: 0.10}
+  emo rap: {valence: 0.20, energy: 0.55, acousticness: 0.15}
+  drill: {valence: 0.20, energy: 0.75, acousticness: 0.05}
+  rage: {valence: 0.35, energy: 0.90, acousticness: 0.05}
+  gangsta rap: {valence: 0.35, energy: 0.70, acousticness: 0.10}
+  hardcore hip hop: {valence: 0.30, energy: 0.80, acousticness: 0.10}
+  conscious hip hop: {valence: 0.50, energy: 0.60, acousticness: 0.20}
+  jazz rap: {valence: 0.60, energy: 0.50, acousticness: 0.40}
+  boom bap: {valence: 0.50, energy: 0.60, acousticness: 0.25}
+  lo-fi hip hop: {valence: 0.50, energy: 0.25, acousticness: 0.35}
+  instrumental hip hop: {valence: 0.50, energy: 0.40, acousticness: 0.25}
+  abstract hip hop: {valence: 0.40, energy: 0.50, acousticness: 0.20}
+  experimental hip hop: {valence: 0.35, energy: 0.65, acousticness: 0.15}
+  alternative hip hop: {valence: 0.50, energy: 0.60, acousticness: 0.20}
+  r&b: {valence: 0.55, energy: 0.50, acousticness: 0.25}
+  rnb: {valence: 0.55, energy: 0.50, acousticness: 0.25}
+  contemporary r&b: {valence: 0.55, energy: 0.50, acousticness: 0.20}
+  alternative r&b: {valence: 0.40, energy: 0.40, acousticness: 0.20}
+  neo soul: {valence: 0.55, energy: 0.40, acousticness: 0.50}
+  soul: {valence: 0.65, energy: 0.55, acousticness: 0.55}
+  smooth soul: {valence: 0.65, energy: 0.35, acousticness: 0.50}
+  trap soul: {valence: 0.35, energy: 0.45, acousticness: 0.10}
+  new jack swing: {valence: 0.75, energy: 0.70, acousticness: 0.15}
+  funk: {valence: 0.80, energy: 0.75, acousticness: 0.35}
+  funk rock: {valence: 0.70, energy: 0.80, acousticness: 0.25}
+  disco: {valence: 0.90, energy: 0.80, acousticness: 0.20}
+  gospel: {valence: 0.75, energy: 0.55, acousticness: 0.60}
+  # --- electronic
+  electronic: {valence: 0.55, energy: 0.65, acousticness: 0.05}
+  electronica: {valence: 0.50, energy: 0.55, acousticness: 0.10}
+  dance: {valence: 0.75, energy: 0.85, acousticness: 0.05}
+  edm: {valence: 0.70, energy: 0.90, acousticness: 0.05}
+  house: {valence: 0.70, energy: 0.80, acousticness: 0.05}
+  deep house: {valence: 0.60, energy: 0.65, acousticness: 0.05}
+  tech house: {valence: 0.55, energy: 0.80, acousticness: 0.05}
+  progressive house: {valence: 0.65, energy: 0.80, acousticness: 0.05}
+  electro house: {valence: 0.65, energy: 0.90, acousticness: 0.05}
+  french house: {valence: 0.80, energy: 0.80, acousticness: 0.05}
+  melodic house: {valence: 0.55, energy: 0.65, acousticness: 0.05}
+  organic house: {valence: 0.55, energy: 0.55, acousticness: 0.25}
+  afro house: {valence: 0.70, energy: 0.75, acousticness: 0.15}
+  techno: {valence: 0.40, energy: 0.85, acousticness: 0.05}
+  melodic techno: {valence: 0.40, energy: 0.75, acousticness: 0.05}
+  trance: {valence: 0.65, energy: 0.85, acousticness: 0.05}
+  drum and bass: {valence: 0.50, energy: 0.95, acousticness: 0.05}
+  jungle: {valence: 0.50, energy: 0.95, acousticness: 0.05}
+  dubstep: {valence: 0.35, energy: 0.90, acousticness: 0.05}
+  future bass: {valence: 0.70, energy: 0.75, acousticness: 0.05}
+  uk garage: {valence: 0.65, energy: 0.75, acousticness: 0.05}
+  breakbeat: {valence: 0.55, energy: 0.85, acousticness: 0.05}
+  breakcore: {valence: 0.35, energy: 0.95, acousticness: 0.05}
+  idm: {valence: 0.40, energy: 0.55, acousticness: 0.05}
+  glitch: {valence: 0.35, energy: 0.60, acousticness: 0.05}
+  electro: {valence: 0.60, energy: 0.80, acousticness: 0.05}
+  electroclash: {valence: 0.55, energy: 0.80, acousticness: 0.05}
+  indietronica: {valence: 0.60, energy: 0.60, acousticness: 0.15}
+  indie electronic: {valence: 0.55, energy: 0.60, acousticness: 0.15}
+  alternative dance: {valence: 0.65, energy: 0.75, acousticness: 0.10}
+  indie dance: {valence: 0.65, energy: 0.75, acousticness: 0.10}
+  dance-punk: {valence: 0.60, energy: 0.85, acousticness: 0.10}
+  nu disco: {valence: 0.80, energy: 0.75, acousticness: 0.10}
+  nu-disco: {valence: 0.80, energy: 0.75, acousticness: 0.10}
+  synthwave: {valence: 0.55, energy: 0.65, acousticness: 0.05}
+  chillwave: {valence: 0.55, energy: 0.35, acousticness: 0.10}
+  downtempo: {valence: 0.45, energy: 0.30, acousticness: 0.20}
+  trip hop: {valence: 0.30, energy: 0.35, acousticness: 0.20}
+  chillout: {valence: 0.60, energy: 0.25, acousticness: 0.30}
+  lo-fi: {valence: 0.50, energy: 0.30, acousticness: 0.35}
+  ambient: {valence: 0.45, energy: 0.10, acousticness: 0.40}
+  dark ambient: {valence: 0.10, energy: 0.15, acousticness: 0.20}
+  ambient techno: {valence: 0.45, energy: 0.35, acousticness: 0.05}
+  drone: {valence: 0.25, energy: 0.15, acousticness: 0.30}
+  new age: {valence: 0.65, energy: 0.15, acousticness: 0.60}
+  dark wave: {valence: 0.20, energy: 0.55, acousticness: 0.10}
+  chiptune: {valence: 0.75, energy: 0.75, acousticness: 0.00}
+  folktronica: {valence: 0.55, energy: 0.40, acousticness: 0.50}
+  reggaeton: {valence: 0.75, energy: 0.80, acousticness: 0.10}
+  # --- folk / country / acoustic
+  folk: {valence: 0.50, energy: 0.30, acousticness: 0.90}
+  indie folk: {valence: 0.50, energy: 0.35, acousticness: 0.85}
+  folk pop: {valence: 0.65, energy: 0.45, acousticness: 0.75}
+  contemporary folk: {valence: 0.50, energy: 0.30, acousticness: 0.90}
+  folk punk: {valence: 0.50, energy: 0.75, acousticness: 0.70}
+  americana: {valence: 0.55, energy: 0.40, acousticness: 0.80}
+  singer-songwriter: {valence: 0.45, energy: 0.30, acousticness: 0.80}
+  singer/songwriter: {valence: 0.45, energy: 0.30, acousticness: 0.80}
+  country: {valence: 0.65, energy: 0.50, acousticness: 0.70}
+  country pop: {valence: 0.70, energy: 0.55, acousticness: 0.55}
+  contemporary country: {valence: 0.65, energy: 0.55, acousticness: 0.55}
+  alternative country: {valence: 0.50, energy: 0.45, acousticness: 0.75}
+  blues: {valence: 0.35, energy: 0.45, acousticness: 0.70}
+  acoustic: {valence: 0.55, energy: 0.25, acousticness: 0.95}
+  reggae: {valence: 0.75, energy: 0.50, acousticness: 0.50}
+  ska: {valence: 0.80, energy: 0.80, acousticness: 0.40}
+  latin: {valence: 0.75, energy: 0.70, acousticness: 0.50}
+  # --- jazz / classical / score
+  jazz: {valence: 0.55, energy: 0.40, acousticness: 0.85}
+  vocal jazz: {valence: 0.60, energy: 0.30, acousticness: 0.85}
+  jazz fusion: {valence: 0.55, energy: 0.60, acousticness: 0.50}
+  jazz pop: {valence: 0.65, energy: 0.40, acousticness: 0.70}
+  jazz rock: {valence: 0.50, energy: 0.65, acousticness: 0.45}
+  classical: {valence: 0.50, energy: 0.30, acousticness: 0.95}
+  modern classical: {valence: 0.40, energy: 0.25, acousticness: 0.90}
+  contemporary classical: {valence: 0.35, energy: 0.30, acousticness: 0.90}
+  cinematic classical: {valence: 0.45, energy: 0.40, acousticness: 0.80}
+  orchestral: {valence: 0.50, energy: 0.50, acousticness: 0.90}
+  instrumental: {valence: 0.50, energy: 0.35, acousticness: 0.60}
+  soundtrack: {valence: 0.45, energy: 0.45, acousticness: 0.60}
+  film score: {valence: 0.45, energy: 0.45, acousticness: 0.75}
+  film soundtrack: {valence: 0.45, energy: 0.45, acousticness: 0.65}
+  original score: {valence: 0.45, energy: 0.45, acousticness: 0.70}
+  video game music: {valence: 0.60, energy: 0.55, acousticness: 0.30}
+  vgm: {valence: 0.60, energy: 0.55, acousticness: 0.30}
+  christmas music: {valence: 0.85, energy: 0.45, acousticness: 0.60}
+  # --- 무드 태그 (MusicBrainz 에는 드묾)
+  sad: {valence: 0.15, energy: 0.30}
+  melancholic: {valence: 0.20, energy: 0.30}
+  melancholy: {valence: 0.20, energy: 0.30}
+  happy: {valence: 0.90, energy: 0.65}
+  upbeat: {valence: 0.80, energy: 0.80}
+  chill: {valence: 0.60, energy: 0.25}
+  mellow: {valence: 0.55, energy: 0.25}
+  calm: {valence: 0.60, energy: 0.15}
+  relaxing: {valence: 0.65, energy: 0.15}
+  energetic: {valence: 0.70, energy: 0.90}
+  aggressive: {valence: 0.20, energy: 0.95}
+  dark: {valence: 0.15, energy: 0.50}
+  romantic: {valence: 0.65, energy: 0.35}
+  dreamy: {valence: 0.55, energy: 0.25}
+  atmospheric: {valence: 0.45, energy: 0.30}
+  party: {valence: 0.85, energy: 0.90}
+  gothic: {valence: 0.15, energy: 0.55}
+  avant-garde: {valence: 0.30, energy: 0.50}
+  experimental: {valence: 0.35, energy: 0.50}
+  noise: {valence: 0.15, energy: 0.80, acousticness: 0.05}

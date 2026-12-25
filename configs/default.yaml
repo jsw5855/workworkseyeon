@@ -52,6 +52,18 @@ personal:                 # §4.3 / §4.4
   fixed_w_baselines: [0.25, 0.5, 0.75]
   status: PROPOSED
 
+catalog:                  # §3.6 W3 (태그·무드·곡 카탈로그)
+  tag_source: musicbrainz_json_dump
+  tag_dump: "20261223-001001"        # data.metabrainz.org json-dumps, artist.tar.xz (태그: CC BY-NC-SA 3.0)
+  tfidf_min_df: 5                     # 태그가 붙은 아티스트 5명 이상인 태그만 어휘에 포함
+  mood_lexicon: configs/mood_lexicon.yaml
+  track_source: listenbrainz
+  track_min_users: 3                  # 비정상 의심 제외 후 청취자 3명 이상인 곡만
+  duration_min_obs: 2                 # duration_ms 기록 2건 이상
+  duration_max_spread: 0.05           # 사분위 범위 <= 중앙값의 5%
+  duration_range_sec: [30, 1200]
+  status: PROPOSED
+
 ranking:                  # §4.5
   formula: B               # A: M*[wP+(1-w)S], B: mood filter -> wP*+(1-w)S*
   normalization: [raw, percentile_rank]

@@ -27,6 +27,11 @@
 | I06 | 비정상 속도 | 하루 500건 초과일 비율 > 5% 또는 최대 하루 2000건 초과 → flag (삭제 안 함) | PROPOSED | | 처리 방식은 I08(기여 상한). LB: 91명이 전체 청취의 약 27%(2,819만 건) — 팬덤 스트리밍(BTS 멤버 상위권)으로 보임. Last.fm-1K: 4명 |
 | I07 | 우세 MBID 병합 | 여러 MBID에 쓰인 이름이라도 한 MBID가 MBID 청취의 90% 이상이면 MBID 없는 행을 그 MBID로 병합 (`name_to_dominant_mbid`, confidence medium). MBID가 붙은 행은 제공값 유지 | PROPOSED (적용됨, 2026-12-25) | | LB: ambiguous 행 1,003만 → 382만, 621만 행 병합 (Radiohead·Kanye West·Linkin Park 단일 키). Jin·V는 분리 유지. Last.fm-1K는 변화 없음(해당 이름에 MBID 없는 행이 없음). 이전 결과: data/processed/*_v1_strict |
 | I08 | 사용자별 기여 상한 | 비정상 사용자를 삭제·제외하지 않고 기여에 상한을 둔다. (a) 청취 수 기반 집계(인기도, 상위 목록, B3 기준선): 사용자·일별 청취를 500건으로 상한. (b) S_a·μ: 사용자 가중치 w_u = min(1, C / m_u) (m_u = 해당 사용자의 라벨 가능 신규 아티스트 쌍 수, C = 일반 사용자 m_u의 p99), S_a = (Σw·k + αμ) / (Σw·n + α). 원래 n_a·k_a와 유효 n_a를 함께 보존. (c) 개인 취향 P의 d_{u,a}(청취일 수)는 상한 없음 | PROPOSED (2026-12-25 방향 결정, 수치는 W2에서 확정) | | I06의 처리 방식. 근거: LB 비정상 91명은 청취 26.6%지만 (사용자,아티스트) 쌍은 5.0%. LB 쌍의 12.3%는 아티스트 수 상위 1% 사용자(LFM 6.4%). 일 500건 상한 시 LB 청취 14.6%, LFM 0.2% 잘림. C 후보: n_artists p99 = LFM 4,574 / LB 9,036(대리지표, W2 pairs로 재계산). 상한 전후 S_a 민감도 비교 필수. W2 결과: 상한 걸린 사용자 LFM 4명·LB 14명, valid Brier 차이 약 0.0001 (해롭지 않고 효과 작음) |
+| T01 | 태그 소스 | MusicBrainz JSON 덤프 20261223-001001 `artist.tar.xz`의 아티스트 tags·genres (양수 득표만). 태그 파생물은 CC BY-NC-SA 3.0 → git 제외, 팀 드라이브 공유, 출처 표시 | PROPOSED | | W3. Last.fm API 무드 태그 보강은 P1(API 키 필요) |
+| T02 | 태그 매칭 | `mb:` 키는 MBID 직접(`mbid`). `nm:` 키는 정규화 이름이 MusicBrainz 전체에서 1명일 때만(`name_unique`), 동명이인(`name_ambiguous`)·미발견은 태그 없음 | PROPOSED | | W3. name_unique 는 오매칭 가능성 있어 수기 검수 권장 |
+| T03 | 무드 추정 | `configs/mood_lexicon.yaml` (250 태그 → valence/energy/acousticness 0~1, 사람 판단 사전) 득표 log1p 가중 평균. confidence = 사전 매칭 태그 가중 비율. 미매칭은 null | PROPOSED | | 음향 측정 아님(대리지표). 팀 검수 필요 |
+| T04 | 태그 벡터 | TF-IDF: tf=log1p(votes), idf=log(N/df), df≥5, L2 정규화, long 포맷 | PROPOSED | | W4 개인 취향 P 입력 |
+| CA01 | 곡 카탈로그 | ListenBrainz, 비정상 의심 제외 후 청취자 3명 이상 곡. duration = duration_ms 중앙값(기록 2건 이상, IQR ≤ 중앙값 5%, 30~1200초), 아니면 null | PROPOSED | | W3. 무드는 아티스트 값을 곡에 복사(mood_source 명시) |
 | S01 | 파일 계약 | src/hamo/contracts.py | PROPOSED | | §8.1 |
 | S02 | 객체 계약 | src/hamo/schemas.py | PROPOSED | | §8.2 |
 | U01 | UI 스택 | Streamlit (가안) | PROPOSED | | W7, 팀 합의 필요 |

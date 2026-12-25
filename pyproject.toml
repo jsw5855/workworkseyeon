@@ -15,6 +15,7 @@ dependencies = [
     "anthropic>=0.40",
     "zstandard>=0.26.0",
     "duckdb>=2.0.1",
+    "orjson>=3.13.0",
 ]
 
 [project.optional-dependencies]

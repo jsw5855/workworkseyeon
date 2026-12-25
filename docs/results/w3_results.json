@@ -1,0 +1,211 @@
+{
+ "tag_source": {
+  "dump": "20261223-001001",
+  "license_tags": "CC BY-NC-SA 3.0",
+  "mb_artists": 3078536
+ },
+ "match": {
+  "overall": {
+   "name_not_found": 1215742,
+   "name_unique": 331541,
+   "mbid": 126420,
+   "name_ambiguous": 56524,
+   "mbid_not_found": 10428
+  },
+  "listenbrainz": {
+   "artists": 1588860,
+   "listen_share_with_tags": 0.6433,
+   "by_match_status": {
+    "mbid": {
+     "artists": 47429,
+     "listen_share": 0.6378,
+     "with_tags": 27819
+    },
+    "mbid_not_found": {
+     "artists": 254,
+     "listen_share": 0.0003,
+     "with_tags": 0
+    },
+    "name_ambiguous": {
+     "artists": 55619,
+     "listen_share": 0.0655,
+     "with_tags": 0
+    },
+    "name_not_found": {
+     "artists": 1161502,
+     "listen_share": 0.1552,
+     "with_tags": 0
+    },
+    "name_unique": {
+     "artists": 324056,
+     "listen_share": 0.1412,
+     "with_tags": 70900
+    }
+   }
+  },
+  "lastfm1k": {
+   "artists": 176057,
+   "listen_share_with_tags": 0.8633,
+   "by_match_status": {
+    "mbid": {
+     "artists": 96755,
+     "listen_share": 0.9512,
+     "with_tags": 38896
+    },
+    "mbid_not_found": {
+     "artists": 10244,
+     "listen_share": 0.0174,
+     "with_tags": 0
+    },
+    "name_ambiguous": {
+     "artists": 2028,
+     "listen_share": 0.0012,
+     "with_tags": 0
+    },
+    "name_not_found": {
+     "artists": 56879,
+     "listen_share": 0.0231,
+     "with_tags": 0
+    },
+    "name_unique": {
+     "artists": 10151,
+     "listen_share": 0.0071,
+     "with_tags": 1328
+    }
+   }
+  }
+ },
+ "tags": {
+  "artists_with_tags": 124666,
+  "tag_rows": 389255,
+  "distinct_tags": 21640,
+  "vocab_size": 3550,
+  "vector_artists": 122748,
+  "vocab_version": "mbtags_20261223-001001_df5",
+  "genre_share_of_rows": 0.7083,
+  "tags_per_artist_median": 2.0
+ },
+ "mood": {
+  "lexicon_tags": 250,
+  "artists_with_any_mood": 98572,
+  "dim_coverage": {
+   "valence": 98572,
+   "energy": 98572,
+   "acousticness": 98264
+  },
+  "confidence_median": 0.8571,
+  "dim_summary": {
+   "valence": {
+    "p10": 0.231,
+    "p50": 0.506,
+    "p90": 0.675
+   },
+   "energy": {
+    "p10": 0.4,
+    "p50": 0.698,
+    "p90": 0.9
+   },
+   "acousticness": {
+    "p10": 0.05,
+    "p50": 0.226,
+    "p90": 0.85
+   }
+  }
+ },
+ "catalog": {
+  "tracks": 1332990,
+  "with_duration": 923260,
+  "duration_status": {
+   "ok": 923260,
+   "no_duration": 216242,
+   "too_few_duration_obs": 173369,
+   "duration_inconsistent": 20119
+  },
+  "with_tags": 879356,
+  "with_mood": 830208,
+  "usable_duration_and_tags": 590410,
+  "usable_and_S_a_observed": 491195,
+  "usable_artists": 38662,
+  "duration_sec_p50": 207.0
+ },
+ "examples": {
+  "Radiohead": {
+   "tags": [
+    "alternative rock",
+    "art rock",
+    "rock",
+    "experimental rock",
+    "electronic"
+   ],
+   "valence": 0.461,
+   "energy": 0.637,
+   "acousticness": 0.251,
+   "confidence": 0.684
+  },
+  "BTS": {
+   "tags": [
+    "k-pop",
+    "pop",
+    "dance",
+    "boy group",
+    "2010s"
+   ],
+   "valence": 0.706,
+   "energy": 0.738,
+   "acousticness": 0.147,
+   "confidence": 0.659
+  },
+  "Taylor Swift": {
+   "tags": [
+    "pop",
+    "country",
+    "country pop",
+    "singer/songwriter",
+    "female vocals"
+   ],
+   "valence": 0.619,
+   "energy": 0.536,
+   "acousticness": 0.495,
+   "confidence": 0.592
+  },
+  "Billie Eilish": {
+   "tags": [
+    "electropop",
+    "alternative pop",
+    "pop",
+    "dark pop",
+    "alternative r&b"
+   ],
+   "valence": 0.572,
+   "energy": 0.557,
+   "acousticness": 0.286,
+   "confidence": 0.694
+  },
+  "Slowdive": {
+   "tags": [
+    "shoegaze",
+    "dream pop",
+    "ambient pop",
+    "noise pop",
+    "post-rock"
+   ],
+   "valence": 0.421,
+   "energy": 0.498,
+   "acousticness": 0.259,
+   "confidence": 1.0
+  },
+  "Norah Jones": {
+   "tags": [
+    "vocal jazz",
+    "jazz",
+    "singer-songwriter",
+    "jazz pop",
+    "indie pop"
+   ],
+   "valence": 0.583,
+   "energy": 0.41,
+   "acousticness": 0.697,
+   "confidence": 0.836
+  }
+ }
+}
