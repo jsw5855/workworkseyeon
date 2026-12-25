@@ -17,6 +17,9 @@ label:                    # §3.4
   early_window_days: [0, 6]       # t0+0 ~ t0+6 (양끝 포함)
   predict_window_days: [31, 120]  # t0+31 ~ t0+120 (양끝 포함)
   min_distinct_days_positive: 2
+  # 관측 충분성 (W2 가안). 미충족 쌍은 UNKNOWN(검열)으로 주 학습·평가에서 제외
+  min_prior_active_days: 10       # t0 직전 180일 중 활동일 (사용자 첫 기록은 t0-180 이전이어야 함)
+  min_predict_active_days: 10     # t0+31~120 중 사용자 활동일 (Y=0 이 관측된 것으로 볼 최소 기회)
   pilot_grid:
     pre_observation_days: [90, 180]
     early_window_last_day: [2, 6, 13]
@@ -27,6 +30,18 @@ label:                    # §3.4
 prior:                    # §4.2  S_a = (k_a + alpha*mu)/(n_a + alpha)
   alpha_grid: [5, 20, 50, 100]
   selection_metric: brier
+  # I08 사용자별 기여 상한: w_u = min(1, C / m_u), C = 일반 사용자 m_u 의 cap_quantile 분위수
+  cap_quantile: 0.99
+  min_support_display: 20         # 유효 n_a 가 이 값 미만이면 '근거 적음' 표시 (UI/설명용 가안)
+  status: PROPOSED
+
+split:                    # §3.5 사용자 홀드아웃 + 시간 cutoff (purge)
+  scheme: user_time_v1
+  fractions: {train: 0.6, valid: 0.2, test: 0.2}   # md5(user_id) 기반 결정적 배정
+  # train: train 사용자 & label_end < cutoff, valid/test: 해당 사용자 & t0 >= cutoff
+  cutoff:
+    lastfm1k: "2008-01-01"
+    listenbrainz: "2025-01-01"
   status: PROPOSED
 
 personal:                 # §4.3 / §4.4

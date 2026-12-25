@@ -39,8 +39,22 @@ configs/default.yaml   모든 수치 가안 (status=PROPOSED)
 src/hamo/contracts.py  parquet 파일 계약 + 검사기 (§8.1)
 src/hamo/schemas.py    런타임 객체 계약 (§5.1, §8.2)
 src/hamo/trace.py      Recommendation Trace JSONL (§5.3)
-scripts/               취득·검증 스크립트
+src/hamo/data/         W1 정제·식별자 (events.py)
+src/hamo/labels/       W2 신규 발견 쌍·라벨·분할 (pairs.py)
+src/hamo/models/       W2 전체 지속률 S_a (prior.py), p_sustain 모델·지표 (sustain.py)
+scripts/               취득·검증·실행 스크립트
+docs/                  로드맵, 결정 기록, 데이터 안내(DATA_GUIDE), 결과(w2_results)
 data/ artifacts/       산출물 (gitignore)
+```
+
+## W2 실행 (지속성 라벨·모델)
+
+W1 정제 결과(`data/processed/<ds>/events.parquet`)가 있어야 한다. 결과 해설: [docs/w2_results.md](docs/w2_results.md)
+
+```powershell
+uv run python scripts/run_w2.py build lastfm1k       # 약 5초
+uv run python scripts/run_w2.py build listenbrainz   # 약 15초
+uv run python scripts/run_w2.py evaluate             # 약 1분, docs/results/w2_results.json 생성
 ```
 
 ## 작업 패키지 (담당자는 팀이 결정)
@@ -48,8 +62,8 @@ data/ artifacts/       산출물 (gitignore)
 | WP | 작업 | 선행 |
 | --- | --- | --- |
 | W0 | 원본/권한/환경, 계약 | — (이 골격) |
-| W1 | 파싱·식별자·EDA → events.parquet | W0 |
-| W2 | 라벨·분할·모델·prior | W1 |
+| W1 | 파싱·식별자·EDA → events.parquet (완료, PROPOSED) | W0 |
+| W2 | 라벨·분할·모델·prior (1차 완료, PROPOSED) | W1 |
 | W3 | 카탈로그·태그·무드 | W0, W1 key |
 | W4 | 개인 취향·랭커·가중치 실험 | W1–W3 |
 | W5 | 플레이리스트 + validator | W0, W4 |
