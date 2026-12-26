@@ -17,7 +17,8 @@
 - C rescale    : 결측 후보의 S* 를 정상 후보 R 의 평균·표준편차에 맞춰 옮김.
 - D interleave : 정상·결측을 각자 순위 매긴 뒤 위치 키 (순위-0.5)/개수 로 교차 (후보 비율대로 섞임).
 - E impute     : 요청 안 정상 후보로 P* ~ 1 + S* + 인기 백분위 최소제곱 → 결측 후보 P* 추정, [0,1] 로 자름.
-- F cap_share  : A 순서를 유지하되 앞 p 개 중 결측 ≤ round(후보 결측 비율 × p). 결측 후보는 뒤로 미룰 뿐 제거하지 않는다.
+- F cap_share  : A 순서를 유지하되 앞 p 개 중 결측 ≤ round(cap_scale × 후보 결측 비율 × p). 결측 후보는 뒤로 미룰 뿐 제거하지 않는다.
+                 cap_scale 기본 1.0 = 기존 F. 최종 평가(키트 v2 valid, 아티스트 단위)에서 0.25 를 채택(configs/agent.yaml).
 B·C·E 는 점수를 바꾸고 D·F 는 순서만 바꾼다(R 값은 A 그대로).
 정상 후보나 결측 후보가 하나도 없거나 w ≤ 0 이면 모든 정책이 A 와 같다(2차 실험과 같은 조건).
 어떤 정책도 후보를 지우지 않는다 — 결과 순서는 항상 입력 후보 전체의 순열이다.
@@ -129,10 +130,23 @@ def cap_share_order(R, miss, base: Sequence[int], share: float | None = None) ->
     return res
 
 
+def check_cap_scale(cap_scale) -> float:
+    """cap_share 의 결측 상한 배율. 0~1 유한값 (0 이면 정상 후보가 남아 있는 동안 결측 후보를 앞에 두지 않음)."""
+    try:
+        v = float(cap_scale)
+    except (TypeError, ValueError):
+        raise ValueError(f"missing_cap_scale 은 0~1 숫자여야 합니다: {cap_scale!r}") from None
+    if not (math.isfinite(v) and 0.0 <= v <= 1.0):
+        raise ValueError(f"missing_cap_scale 은 0~1 이어야 합니다: {cap_scale!r}")
+    return v
+
+
 def apply_missing_policy(policy: str, R, S, P, miss, w: float, tie: Sequence,
-                         pop=None) -> tuple[list[int], np.ndarray, dict]:
-    """정책을 적용한 최종 순서(입력 인덱스 순열)와 후보별 점수(R 필드에 넣을 값), 정보 dict."""
+                         pop=None, cap_scale: float = 1.0) -> tuple[list[int], np.ndarray, dict]:
+    """정책을 적용한 최종 순서(입력 인덱스 순열)와 후보별 점수(R 필드에 넣을 값), 정보 dict.
+    cap_scale: cap_share 전용 결측 상한 배율 (상한 = cap_scale × 후보 결측 비율). 1.0 = 기존 동작. 다른 정책에는 영향 없음."""
     _check(policy)
+    cap_scale = check_cap_scale(cap_scale)
     R = np.asarray(R, dtype=np.float64)
     miss = np.asarray(miss, dtype=bool)
     base = sort_order(R, tie)
@@ -141,7 +155,12 @@ def apply_missing_policy(policy: str, R, S, P, miss, w: float, tie: Sequence,
         order = sort_order(scores, tie) if info["applied"] else base
     elif policy in ORDER_POLICIES and _active(miss, w):
         info["applied"] = True
-        order = interleave_order(R, S, miss, base, tie) if policy == "interleave" else cap_share_order(R, miss, base)
+        if policy == "interleave":
+            order = interleave_order(R, S, miss, base, tie)
+        else:
+            share = cap_scale * float(miss.mean())
+            order = cap_share_order(R, miss, base, share=share)
+            info.update(cap_scale=cap_scale, cap_share=share)
     else:
         order = base
     if sorted(order) != list(range(len(R))):     # 방어: 어떤 정책도 후보를 지우거나 중복시키면 안 된다

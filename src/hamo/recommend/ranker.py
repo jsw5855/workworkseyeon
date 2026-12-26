@@ -11,6 +11,7 @@ R = w·P* + (1-w)·S*,  w = n/(n+k)
 3차 옵션 (policy dict, 모두 기본값 = 기존 동작. configs/agent.yaml ranking 섹션과 같은 키):
 - missing_p_policy    : s_only | neutral | rescale | interleave | impute | cap_share  (hamo.recommend.missing)
 - tie_break           : track_key | popularity — 같은 R 안에서만 곡 청취자 수가 많은 곡을 먼저.
+- missing_cap_scale   : 0~1 (cap_share 결측 상한 = 배율 × 후보 결측 비율). 기본 1.0 = 기존 F.
                         인기는 동점 정리용일 뿐 개인 취향이 아니다. 인기 모르는 곡은 아는 곡 뒤, 그다음 track_key.
 - normalization_unit  : track | artist — artist 면 S*, P* 를 고유 아티스트 단위 백분위로 (곡 수가 많은 아티스트가 분포를 끌지 않게)
 - unobserved_S_policy : mu | pop_substitute — S 근거 없는(또는 손상된) 후보의 S* 를 요청 안 곡 인기 백분위로 대체.
@@ -32,7 +33,8 @@ from hamo.recommend.normalize import normalize_list
 from hamo.schemas import CandidateSet, RankedCandidate, RankedCandidates, Status
 
 DEFAULT_POLICY = {"missing_p_policy": "s_only", "tie_break": "track_key", "normalization_unit": "track",
-                  "unobserved_S_policy": "mu"}
+                  "unobserved_S_policy": "mu", "missing_cap_scale": 1.0}
+_NUMERIC = {"missing_cap_scale": mp.check_cap_scale}
 _ALLOWED = {"missing_p_policy": mp.POLICIES, "tie_break": ("track_key", "popularity"),
             "normalization_unit": ("track", "artist"), "unobserved_S_policy": ("mu", "pop_substitute")}
 
@@ -51,11 +53,14 @@ def cosine(a: np.ndarray, b: np.ndarray) -> float | None:
 
 
 def resolve_policy(policy: dict | None) -> dict:
-    """policy dict → 검증된 4개 키. 모르는 키(예: ranking.normalization)는 무시하므로 설정 섹션을 그대로 넘겨도 된다."""
+    """policy dict → 검증된 키. 모르는 키(예: ranking.normalization)는 무시하므로 설정 섹션을 그대로 넘겨도 된다."""
     out = dict(DEFAULT_POLICY)
     for key in DEFAULT_POLICY:
         if policy and policy.get(key) is not None:
             out[key] = policy[key]
+        if key in _NUMERIC:
+            out[key] = _NUMERIC[key](out[key])
+            continue
         if out[key] not in _ALLOWED[key]:
             raise ValueError(f"ranking.{key} 는 {'|'.join(_ALLOWED[key])} 중 하나여야 합니다: {out[key]}")
     return out
@@ -245,7 +250,7 @@ def score_and_rank(cands: CandidateSet, catalog: pd.DataFrame, prior: pd.DataFra
     P_arr = np.array([np.nan if p is None else p for p in P_norm], dtype=np.float64)
     pop_arr = None if pop_pct is None else np.array([np.nan if p is None else p for p in pop_pct], dtype=np.float64)
     order, scores, pinfo = mp.apply_missing_policy(pol["missing_p_policy"], base_R, S_norm, P_arr, miss_mask, w_user,
-                                                   ties, pop_arr)
+                                                   ties, pop_arr, cap_scale=pol["missing_cap_scale"])
     base_order = mp.sort_order(base_R, ties)
 
     items = []

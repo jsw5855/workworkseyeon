@@ -48,6 +48,10 @@ ranking:
   # 3.5차: F(cap_share)를 **잠정 서비스 보호 정책**으로 기본 적용 — 태그 없는 곡이 후보 비율보다 과하게 위로 몰리는 것을
   # 막는 구조 보호이며, 실데이터 정확도 개선은 검증되지 않았다(키트 v2 대기). 기존 = s_only
   missing_p_policy: cap_share        # cap_share(F) | s_only(A, 기존) | neutral(B) | rescale(C) | interleave(D) | impute(E)
+  # 최종 평가(키트 v2 valid, 아티스트 단위, 5-fold CV 5/5 선택): 태그 없는 후보의 상위 노출 상한 = 0.25 × 후보 결측 비율.
+  # 1.0(3.5차 값)보다 지속 NDCG@50 +0.0021 [+0.0013, +0.0030]. 결측 후보는 숨기지 않고 뒤로 미룰 뿐이다(제외 정책 미채택).
+  # 곡 단위 정확도와 기존 W4(태그 없는 후보 제외) 대비 우위는 입증되지 않았다. 1.0 으로 두면 3.5차와 같다.
+  missing_cap_scale: 0.25
   # 3.5차: 같은 점수 곡의 결정적 동점 처리를 기본 활성 (같은 R 안에서만 곡 청취자 수 순 → track_key). 기존 = track_key(해시)
   tie_break: popularity              # popularity | track_key
   normalization_unit: track          # track(기존) | artist (아티스트 단위 백분위)
