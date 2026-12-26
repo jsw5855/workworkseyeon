@@ -1,0 +1,11 @@
+{
+ "manifest_sha256": "366624442246f83999d4c11f8420421fb3c89d9f6635d80c03d227e2632be473",
+ "configs": [
+  "B1_popularity_D0",
+  "B2_w05_D0_s_only",
+  "B3_service_D1_cap_share",
+  "A_D1_cap_share_m0.25"
+ ],
+ "note": "기존 공개 test 와 같은 사용자(741명) — 독립 미사용 집합 아님. 1회만, 결과로 설정을 바꾸지 않는다.",
+ "started": "2026-12-26T22:30:12"
+}

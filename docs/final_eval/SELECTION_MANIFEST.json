@@ -1,0 +1,122 @@
+{
+ "frozen": "2026-12-26",
+ "selected_on": "valid only (5-fold user CV + paired bootstrap 5000, seed 42)",
+ "git_head": "5fa4eb44903b2b2dc9994b194d3db3f3b0ddbf0c",
+ "primary_metric": "sustained NDCG@50 (v2 정답, 아티스트 단위)",
+ "secondary": [
+  "discovered NDCG@50",
+  "sustained NDCG@6(플레이리스트 길이)",
+  "missing truth recall@50",
+  "missing exposure top10"
+ ],
+ "baselines": {
+  "popularity": "B1_popularity_D0",
+  "fixed_w0.5_old": "B2_w05_D0_s_only",
+  "service_default_current": "B3_service_D1_cap_share"
+ },
+ "selected_policy": {
+  "name": "F_cap_share_m0.25",
+  "engine_config": "A_D1_cap_share_m0.25",
+  "settings": {
+   "personal.mode": "fixed",
+   "personal.fixed_w": 0.5,
+   "ranking.missing_p_policy": "cap_share",
+   "ranking.missing_cap_scale (신규)": 0.25,
+   "candidates.pool_policy": "fill",
+   "ranking.tie_break": "popularity",
+   "candidates.unobserved_reserve": 0.0,
+   "ranking.unobserved_S_policy": "mu (비활성 유지)",
+   "prior.alpha": 100,
+   "recent_taste": "사용 안 함 (전체 P)",
+   "confidence_weight": "사용 안 함"
+  }
+ },
+ "rejected": [
+  "B coverage/n confidence weights",
+  "C recent taste P_*",
+  "E alpha≠100",
+  "D2/D3 candidate expansion",
+  "discovery reserve 0.1/0.2",
+  "s_only(A) 결측 정책",
+  "neutral/rescale/impute (결측 정답 회수 0)"
+ ],
+ "runner_selection_for_test": {
+  "selected": {
+   "X4_recent_taste": "full_P",
+   "X7_alpha_expansion": "alpha=100"
+  },
+  "note": "run_kit_v2 --allow-test 용. cap_share_m 은 러너 밖(extra_eval) 설정이라 test 시 extra_eval 에 --group test 확장이 필요"
+ },
+ "test_policy": "기존 공개 test 와 같은 사용자라 독립 평가 아님. 승인 시 1회만, 결과로 설정을 바꾸지 않는다.",
+ "input_sha256": {
+  "v2:candidates_v2.parquet": "a624eb59c3f1bca6dfd6062947cd61ee96bda394e46fad17ce651c345de90814",
+  "v2:valid_v2.npz": "3a6f6e71e32edb964f17d4719795f1160325cc6b181dc270767d9eb198f72779",
+  "v2:users_v2.parquet": "237d4ff92578d02ec2fc37406a9ccacbb25dc85872804910a7bf3aec9db4a998",
+  "v2:valid_P_recent.npz": "4a2a528bc368fb829e62e5dade9ae8dac5075b71811d535644f49106f9b9270d",
+  "v2:valid_omitted_truth.parquet": "16d229b322e9ac5f20e811bbf89a0b9cbeda824146a538f118684c61849f3c7b",
+  "v2:prior_eval_alpha.parquet": "ebfcff38696a2659961b471b61264a7b3657408804afe7a5946227384511e098",
+  "v2:valid_v2_P1.npz": "2b5ec67314504ece6a98841017d1fc9cba85eb99ff11594a83fc57fd3ac181b4",
+  "v2:valid_v2_P2.npz": "edaa4adfa7c0e19ae263c1b325b4a2b15b13eae57e3a7ecd53d5e202ecc037b2",
+  "v2:valid_v2_P3.npz": "a5d997e2a8f703680553fbb269feac50c01a99845dec22e0b27f8366739a0f33",
+  "v2:valid_v2_P4.npz": "6f0c51e3614b50ee523ac3f6812ef7cf946ff2afad28668ae52d65fa8be70f5a",
+  "v2:valid_v2_P5.npz": "789d0b766ac7c9164866ee660862c233b309349301672b14177414c3dd95d0a6",
+  "v2:valid_v2_P6.npz": "4326a9b197324a040496709e59c3dcfef20ceea450fc92778a9cbbc4c95d77f6",
+  "v2:valid_v2_P7.npz": "3110a17788eadd3b0451cd2de13115327b8cfed61cd3fe086070f92d0acc56cb",
+  "v2:valid_v2_P8.npz": "51e92a8a11510230cd87222cdcbc11bb02f14a390686bdf203a5e44bb9abf016",
+  "v1:candidates.parquet": "69513d8d7ec4a698365f84ff6550ce81c501273a59d949931453df942be5696e",
+  "v1:kit_lib.py": "1ddf46d5ba4c75767a0b2873111e67112d4bccabfde4e6f552ee7c4ec60d8780",
+  "v1:README.md": "40e8e5206b8dea4817f05eefcbed72dc0235bf3a0665e79e898bf6a45fe3a920",
+  "v1:test.npz": "6779a553ce999d95fae2878ce2db10810f2299dbfc3a422f60e19efd4b5a0e6f",
+  "v1:test_P1.npz": "330691a9349d0fb7dc79d33bf4e9e92a8ed6305d0fb970198b968d7cc0fb705e",
+  "v1:test_P2.npz": "d39c4b27ba314f152453666d4c4add431eb75aba0e06572a9ba902123a8b49d5",
+  "v1:test_P3.npz": "d3aee406f07a38b51d8e338ebcc6442b3e58a269eea4c4def7d653657275d6ce",
+  "v1:test_P4.npz": "2ccd7a8c535e5f20dc94c60d6b58cb42385725d87cfedfd9e76207845138a08b",
+  "v1:users.parquet": "89fb917ad344e980d412c1898c31607a0c19e4c3c6cbcf65b74d71c8e7d00fff",
+  "v1:valid.npz": "d9ccda395229dbcf2fae8f3459314bf4746577c32ba48e1dba70fe23a15eb204",
+  "v1:valid_P1.npz": "e3f0ef4777e359c1443ee41091cc120b98dcd4b0fc8d5ae88801233e10ef7295",
+  "v1:valid_P2.npz": "79e987d9b8971f7a82dcbe493346dbdf59a42566aafcfefe59fa7b5e06319126",
+  "v1:valid_P3.npz": "185537d6f3f89dad3bbec0725cc5383c2a7f770194935062489135f1e3060522",
+  "v1:valid_P4.npz": "9692a5a986c06de6debf41701da5c002a5e889f0e46068a6ec1f7f3ca2e030e0",
+  "v1:w4_kit_example.ipynb": "90de30fa68e5dde3ab8a4f04d03bd5e6c8b8174d5b84256b7e6f5b825e2b9789"
+ },
+ "code_sha256": {
+  "artifacts/pipeline_audit/final_eval/code/analyze.py": "ff9890325f2a73ff7a1fa4f7e85c73826cfedd6952bf87ebe198837b9851a191",
+  "artifacts/pipeline_audit/final_eval/code/check_data.py": "69d79607ecf092853946755ce86c0ba952a2cafe69f14654595c58e3c640c201",
+  "artifacts/pipeline_audit/final_eval/code/cv_combo.py": "84eb3f91d19f47868d0379cafd14460d5c2d92983250ca72526ebfcb00cc7d6b",
+  "artifacts/pipeline_audit/final_eval/code/extra_eval.py": "fdd29a44632dde527218bd9be89241afd3b6412d2bf3ec4c0c6e3fc97256b042",
+  "artifacts/pipeline_audit/final_eval/code/group_boot.py": "78d960943736d328ef3660ea01f8e4c94a92debe9929a2104a17c053693663bb",
+  "artifacts/pipeline_audit/final_eval/code/w2_alpha_eval.py": "a57f5b4549cde2c25cb49c9b2551511cb96d1f4168d789d552f1f2417c58cd91",
+  "scripts/run_kit_v2.py": "c273173cb85feb7e0c9a7b980462a97dec2b93ffef5f3a091c99911ae818bc5e",
+  "src/hamo/audit/kit_v2.py": "66200b39e2c8aeb0fcb78b265ff03896d352874f5261265f82bb23bb6666989e",
+  "src/hamo/recommend/missing.py": "b3531786c6d934fd5890d886cf2850612df8ef1786f9af316b38beef2b0363dd",
+  "src/hamo/models/prior.py": "148427b3551679caa3f537fe1302a3fa0da24277ccc2b3caf49fcf7a15ba1e9a",
+  "src/hamo/recommend/confidence.py": "43192110ee955768caaac9be601df64053dd6d0dc37967902cfc658955a80e19",
+  "src/hamo/audit/metrics.py": "fc9935a7ec8dd45c1a579cdc42d19fc3b67e1bab7124bf727feb6546e52a6c91"
+ },
+ "decision": {
+  "status": "ADOPTED (팀 검토 후 채택, 2026-12-26)",
+  "adopted": {
+   "ranking.missing_p_policy": "cap_share",
+   "ranking.missing_cap_scale": 0.25,
+   "personal.fixed_w": 0.5,
+   "prior.alpha": 100,
+   "personal.confidence": "비활성",
+   "recent_taste": "비활성",
+   "candidate_expansion": "미채택"
+  },
+  "not_adopted": [
+   "태그 결측 후보 완전 제외(B·C·E 숨김형)"
+  ]
+ },
+ "test_once": {
+  "group": "test",
+  "configs": [
+   "B1_popularity_D0",
+   "B2_w05_D0_s_only",
+   "B3_service_D1_cap_share",
+   "A_D1_cap_share_m0.25"
+  ],
+  "note": "기존 공개 test 와 같은 사용자(741명) — 독립 미사용 집합 아님. 1회만, 결과로 설정을 바꾸지 않는다.",
+  "out_dir": "artifacts/pipeline_audit/final_eval/test_once"
+ }
+}
