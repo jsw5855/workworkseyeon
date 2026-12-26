@@ -44,6 +44,7 @@ fixture 결과는 합성 데이터이므로 추천 성능 주장에 쓰지 않�
 - **피드백 범위:** 곡 → 그 곡만(이번 대화), "이 아티스트 빼줘" → 이번 대화, "앞으로 …" → 장기 기억. 곡 하나로 아티스트·장르 비선호를 추론하지 않는다. replace 는 이전 목록 제외, like 는 기록만.
 - **우선순위:** 현재 명시 요청 > 이번 대화의 명시 제외 > 장기 기억 > 청취 프로필 > 시스템 기본값. 기억과 현재 요청이 충돌하면 이번 요청만 따르고 알린다.
 - **기억 파일:** `runs/memory/<user 해시>.json` 필드 exclude_tags, exclude_genres, exclude_genre_tags, exclude_artist_names, like_genres, like_artist_names, duration_min, novelty. 원자 저장(임시 파일 → 교체) + 사용자별 프로세스 내 잠금으로 읽기-합치기-저장·삭제를 묶음(4.5차, 여러 프로세스에는 효과 없음), 손상 파일은 덮어쓰지 않고 안내, 모르는 필드는 무시(이전 형식 호환).
+- **결측 노출 상한 (최종 평가):** `ranking.missing_cap_scale: 0.25` — cap_share 에서 앞 p곡 중 태그 없는 곡 ≤ round(0.25 × 후보 결측 비율 × p). 지우지 않고 뒤로 미루며, 명시한 아티스트·후보 부족은 막지 않는다. 1.0 = 이전 동작. 근거 FINAL_EVALUATION_REPORT.md.
 - **긍정 선호 (4.5차, `configs/agent.yaml` `preferences`, PROPOSED 잠정 운영 정책 — 최적값으로 검증하지 않음):** 점수 P·S·w·R 은 그대로. R 순서 목록에서 앞 p곡 중 최소 round(share·p) 곡을 선호 곡으로 채운다(곡을 빼거나 만들지 않음, 할당량 뒤에는 R 순서). 장기(like_genres·like_artist_names) share 0.3 은 평소 추천·새로운 음악에만, 직접 요청한 장르·아티스트 중심·다시 듣기가 있으면 쓰지 않는다. 이번 대화(RequestSpec.prefer_tags·prefer_artist_keys, "이번에는 X 더 많이") share 0.5. 좋아한 곡(prefer_track_keys)은 이번 대화에서 맨 앞에 유지. 후보 풀 보완은 직접 좋아한 아티스트만(장르는 풀을 바꾸지 않음). 제외 조건이 항상 먼저. 캐시 서명에 좋아하는 항목 포함.
 - **재시도:** 실패·되묻기·0곡 미충족 턴은 상태와 피드백 기록을 바꾸지 않는다. 상대 변경은 마지막 성공 상태 기준.
 - **LLM 예산:** 한 턴(라우터+해석+설명) 공통 상한 `max_llm_calls_per_request`.

@@ -1,5 +1,7 @@
 # HAMO AI 비서 전체 흐름 감사 요약 (4차, 에이전트 E2E)
 
+> 최종 요약(키트 v2 평가·결측 상한 0.25 통합 포함): [FINAL_SUMMARY.md](FINAL_SUMMARY.md). 아래 수치는 통합 전 4·4.5차 기준이다(통합 후 pytest 736 passed / 1 skipped).
+
 팀 공유용 요약이다. 추천 알고리즘 감사(1~3.5차, [PIPELINE_AUDIT_SUMMARY.md](PIPELINE_AUDIT_SUMMARY.md))와 분리해, 사용자 자연어 요청 → 추천 → 피드백 → 기억 갱신 → 재추천까지의 서비스 흐름을 검증·수정했다.
 브랜치 `review/agent-e2e`(기반 `review/pipeline-audit` `5fa4eb4`). 모든 결정은 **PROPOSED**.
 

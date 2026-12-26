@@ -2,6 +2,12 @@
 
 감사 브랜치 기준 변경 이력 (1~3.5차 `review/pipeline-audit` ← main `320db56`, 4~4.5차 `review/agent-e2e` ← `5fa4eb4`). main 에는 반영되지 않았다. 모든 결정은 PROPOSED.
 
+## [미배포] 통합 — review/pipeline-audit 최종 평가 → review/agent-e2e (2026-12-26)
+
+- 병합 후 전체 pytest 736 passed / 1 skipped. 210턴 시나리오 210/210, crash 0.
+- 단발 42개: 5개가 예상대로 변경(태그 없는 곡이 태그 있는 곡으로 대체). scale 1.0 이면 42/42 이전과 동일.
+- 최종 요약 [docs/FINAL_SUMMARY.md](docs/FINAL_SUMMARY.md), `docs/agent_backend.md` 에 결측 상한 규칙 추가.
+
 ## [미배포] 최종 평가 — 키트 v2 실데이터, 결측 노출 상한 배율 채택 (2026-12-26, 브랜치 review/pipeline-audit → review/agent-e2e 통합)
 
 요약: [docs/FINAL_EVALUATION_REPORT.md](docs/FINAL_EVALUATION_REPORT.md) · 정책: [docs/FINAL_POLICY_PROPOSAL.md](docs/FINAL_POLICY_PROPOSAL.md).
