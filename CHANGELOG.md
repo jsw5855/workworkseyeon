@@ -2,6 +2,29 @@
 
 감사 브랜치 기준 변경 이력 (1~3.5차 `review/pipeline-audit` ← main `320db56`, 4~4.5차 `review/agent-e2e` ← `5fa4eb4`). main 에는 반영되지 않았다. 모든 결정은 PROPOSED.
 
+## [미배포] 최종 평가 — 키트 v2 실데이터, 결측 노출 상한 배율 채택 (2026-12-26, 브랜치 review/pipeline-audit → review/agent-e2e 통합)
+
+요약: [docs/FINAL_EVALUATION_REPORT.md](docs/FINAL_EVALUATION_REPORT.md) · 정책: [docs/FINAL_POLICY_PROPOSAL.md](docs/FINAL_POLICY_PROPOSAL.md).
+
+### 변경
+- `ranking.missing_cap_scale` 신규(기본 서비스 값 0.25, 코드 기본 1.0 = 이전 동작).
+  - cap_share 결측 상한 = 배율 × 후보 결측 비율.
+  - 결측 후보를 뒤로 미룰 뿐 지우지 않는다.
+  - 근거: 키트 v2 valid 교차검증 5/5 선택, 현재 서비스 대비 지속 NDCG@50 valid +0.0021 / 공개 test 1회 +0.0018. 기존 W4 대비 우위는 입증되지 않았다.
+  - 변경 파일: `hamo.recommend.missing`(`check_cap_scale`, `apply_missing_policy(cap_scale=)`), `hamo.recommend.ranker`(설정 검증·전달), `configs/agent.yaml`.
+- 유지: fixed w=0.5, α=100, cap_share. 커버리지 가중치·최근 취향은 비활성, 후보군 단순 확대는 미채택, 태그 결측 후보 완전 제외도 미채택.
+
+### 추가
+- `scripts/final_eval/`: 최종 평가 분석 스크립트 7개(데이터 검사, 같은 정답 비교 엔진, α W2 평가, 통합 CV, 집계, 그룹 bootstrap, 최종 비교).
+  - 키트 위치는 실행 인자로 받고, 결과는 git 에 포함되지 않는 폴더에 쓴다.
+  - test 는 manifest 고정 설정만 1회 가드한다.
+- `docs/FINAL_EVAL_REPRODUCE.md`(재현 절차), `docs/final_eval/`(선택 manifest·test 1회·valid 집계, 사용자별 값 없음).
+- 신규 발견 목표 결정: 취향에 맞고 아직 접하지 않은 음악 중 재청취 지속성이 기대되는 음악. 평가 주 지표 = 지속 정답·취향 적합성. 새 후보 생성 모델은 개발하지 않음.
+
+### 테스트
+- `tests/test_missing_cap_scale.py` 19개: 정상·저결측·결측만·정상 부족·소규모 반올림·명시 요청·실제 플레이리스트 노출·1.0 회귀.
+- 429 → **448 passed / 1 skipped**. 데모 서비스 smoke 정상/미충족 36/6 유지, 플레이리스트의 태그 없는 곡 3.6% → 0.8%.
+
 ## [미배포] 4.5차 — 긍정 피드백 실제 반영·저장 동시성 (2026-12-26, 브랜치 review/agent-e2e)
 
 요약: [docs/AGENT_E2E_AUDIT_SUMMARY.md](docs/AGENT_E2E_AUDIT_SUMMARY.md) §14, 재현 절차 [docs/AGENT_E2E_REPRODUCE.md](docs/AGENT_E2E_REPRODUCE.md). 노출 변화는 정확도 향상이 아니다.

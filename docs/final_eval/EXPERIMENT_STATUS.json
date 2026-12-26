@@ -1,0 +1,134 @@
+{
+ "created": "2026-12-26",
+ "branch": "review/pipeline-audit",
+ "git_head": "5fa4eb44903b2b2dc9994b194d3db3f3b0ddbf0c",
+ "group": "valid",
+ "bootstrap": {
+  "n": 5000,
+  "seed": 42,
+  "unit": "user paired"
+ },
+ "cv": {
+  "folds": 5,
+  "seed": 42,
+  "unit": "user"
+ },
+ "kit_v1": "hamo_w4_weight_kit_v1 (팀 드라이브, 읽기 전용)",
+ "kit_v2": "hamo_w4_weight_kit_v2_addon (팀 드라이브 zip, --v2-dir 로 지정)",
+ "inputs_sha256": {
+  "v2:candidates_v2.parquet": "a624eb59c3f1bca6dfd6062947cd61ee96bda394e46fad17ce651c345de90814",
+  "v2:valid_v2.npz": "3a6f6e71e32edb964f17d4719795f1160325cc6b181dc270767d9eb198f72779",
+  "v2:users_v2.parquet": "237d4ff92578d02ec2fc37406a9ccacbb25dc85872804910a7bf3aec9db4a998",
+  "v2:valid_P_recent.npz": "4a2a528bc368fb829e62e5dade9ae8dac5075b71811d535644f49106f9b9270d",
+  "v2:valid_omitted_truth.parquet": "16d229b322e9ac5f20e811bbf89a0b9cbeda824146a538f118684c61849f3c7b",
+  "v2:prior_eval_alpha.parquet": "ebfcff38696a2659961b471b61264a7b3657408804afe7a5946227384511e098",
+  "v2:valid_v2_P1.npz": "2b5ec67314504ece6a98841017d1fc9cba85eb99ff11594a83fc57fd3ac181b4",
+  "v2:valid_v2_P2.npz": "edaa4adfa7c0e19ae263c1b325b4a2b15b13eae57e3a7ecd53d5e202ecc037b2",
+  "v2:valid_v2_P3.npz": "a5d997e2a8f703680553fbb269feac50c01a99845dec22e0b27f8366739a0f33",
+  "v2:valid_v2_P4.npz": "6f0c51e3614b50ee523ac3f6812ef7cf946ff2afad28668ae52d65fa8be70f5a",
+  "v2:valid_v2_P5.npz": "789d0b766ac7c9164866ee660862c233b309349301672b14177414c3dd95d0a6",
+  "v2:valid_v2_P6.npz": "4326a9b197324a040496709e59c3dcfef20ceea450fc92778a9cbbc4c95d77f6",
+  "v2:valid_v2_P7.npz": "3110a17788eadd3b0451cd2de13115327b8cfed61cd3fe086070f92d0acc56cb",
+  "v2:valid_v2_P8.npz": "51e92a8a11510230cd87222cdcbc11bb02f14a390686bdf203a5e44bb9abf016",
+  "v1:candidates.parquet": "69513d8d7ec4a698365f84ff6550ce81c501273a59d949931453df942be5696e",
+  "v1:kit_lib.py": "1ddf46d5ba4c75767a0b2873111e67112d4bccabfde4e6f552ee7c4ec60d8780",
+  "v1:README.md": "40e8e5206b8dea4817f05eefcbed72dc0235bf3a0665e79e898bf6a45fe3a920",
+  "v1:test.npz": "6779a553ce999d95fae2878ce2db10810f2299dbfc3a422f60e19efd4b5a0e6f",
+  "v1:test_P1.npz": "330691a9349d0fb7dc79d33bf4e9e92a8ed6305d0fb970198b968d7cc0fb705e",
+  "v1:test_P2.npz": "d39c4b27ba314f152453666d4c4add431eb75aba0e06572a9ba902123a8b49d5",
+  "v1:test_P3.npz": "d3aee406f07a38b51d8e338ebcc6442b3e58a269eea4c4def7d653657275d6ce",
+  "v1:test_P4.npz": "2ccd7a8c535e5f20dc94c60d6b58cb42385725d87cfedfd9e76207845138a08b",
+  "v1:users.parquet": "89fb917ad344e980d412c1898c31607a0c19e4c3c6cbcf65b74d71c8e7d00fff",
+  "v1:valid.npz": "d9ccda395229dbcf2fae8f3459314bf4746577c32ba48e1dba70fe23a15eb204",
+  "v1:valid_P1.npz": "e3f0ef4777e359c1443ee41091cc120b98dcd4b0fc8d5ae88801233e10ef7295",
+  "v1:valid_P2.npz": "79e987d9b8971f7a82dcbe493346dbdf59a42566aafcfefe59fa7b5e06319126",
+  "v1:valid_P3.npz": "185537d6f3f89dad3bbec0725cc5383c2a7f770194935062489135f1e3060522",
+  "v1:valid_P4.npz": "9692a5a986c06de6debf41701da5c002a5e889f0e46068a6ec1f7f3ca2e030e0",
+  "v1:w4_kit_example.ipynb": "90de30fa68e5dde3ab8a4f04d03bd5e6c8b8174d5b84256b7e6f5b825e2b9789"
+ },
+ "experiments": {
+  "X0_integrity": {
+   "state": "DONE",
+   "where": "runner/valid_v1space"
+  },
+  "X1_v1_baseline": {
+   "state": "DONE",
+   "where": "runner/valid_v1space",
+   "result": "w=0.5 지속 NDCG@50 0.0477 재현, 인기순 대비 +0.0036 [−0.0072,+0.0140]"
+  },
+  "A_X3_missing_policy_real": {
+   "state": "DONE",
+   "where": "runner/valid_v2space + extra/A_D1_*",
+   "result": "실제 결측: s_only 과다 노출 확인, F m=0.25 CV 채택 후보"
+  },
+  "A_cap_share_m_grid": {
+   "state": "DONE",
+   "where": "extra/A_D1_cap_share_m*, cv_cap_share_m.json"
+  },
+  "B_X2_coverage_weights": {
+   "state": "DONE",
+   "where": "runner/valid_v1space",
+   "result": "CV held-out −0.0003 [−0.0009,0.0000] → 기각"
+  },
+  "C_X4_recent_taste": {
+   "state": "DONE",
+   "where": "runner/valid_v1space",
+   "result": "CV held-out −0.0014 [−0.0047,+0.0017] → 기각"
+  },
+  "D_X5_candidate_omission_R4": {
+   "state": "DONE",
+   "where": "runner/valid_v1space",
+   "result": "지속 정답 77.5% 가 v1 후보 밖"
+  },
+  "D_X6_candidate_generation": {
+   "state": "DONE",
+   "where": "runner/valid_v2space"
+  },
+  "D_extra_pools_reserve": {
+   "state": "DONE",
+   "where": "extra/D2_*, D3_*, B1_popularity_D*"
+  },
+  "E_X7_alpha_W4": {
+   "state": "DONE",
+   "where": "runner/valid_v1space",
+   "result": "CV held-out −0.0004 [−0.0019,+0.0011] → α=100 유지"
+  },
+  "E_W2_probability": {
+   "state": "DONE",
+   "where": "E_w2_alpha.json",
+   "result": "Brier·ECE 최소 α=100 (pooled), α≥500 유의하게 나쁨"
+  },
+  "integration_ablation": {
+   "state": "DONE",
+   "where": "extra/I_*, cv_combo.json, compare_boot.json, group_boot.csv"
+  },
+  "F_X8_track_truth": {
+   "state": "BLOCKED",
+   "reason": "V6 valid_track_truth.parquet 미전달"
+  },
+  "F_tag_time_leakage": {
+   "state": "BLOCKED",
+   "reason": "V7 평가 시점 이전 태그 미전달 (현재 태그 mbtags_20261223)"
+  },
+  "F_cleaning_sensitivity": {
+   "state": "BLOCKED",
+   "reason": "V8 정제 변형·events 미전달"
+  },
+  "F_initial_3_7_14d": {
+   "state": "BLOCKED",
+   "reason": "V9 W2 pairs 초기 창 피처 미전달"
+  },
+  "F_LR_vs_LightGBM": {
+   "state": "BLOCKED",
+   "reason": "W2 학습 pairs/splits 미전달 + lightgbm 설치 승인 필요(V10)"
+  },
+  "test_evaluation": {
+   "state": "NOT_RUN",
+   "reason": "v2 test 는 기존 공개 test 와 같은 사용자 → 독립 평가 집합 아님. 기본 정책상 별도 승인 시 1회"
+  }
+ },
+ "rerun": [
+  "scripts/run_kit_v2.py --kit <v1> --v2-dir <v2> --out-root artifacts/pipeline_audit/final_eval/runner --run-id <id> --only ...",
+  "scripts/final_eval/*.py --kit <v1> --v2-dir <v2> [--out-dir <폴더>] (docs/FINAL_EVAL_REPRODUCE.md)"
+ ]
+}

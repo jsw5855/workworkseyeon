@@ -1,0 +1,823 @@
+{
+ "valid": {
+  "group": "valid",
+  "users": 723,
+  "boot": {
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@50": {
+    "n_users": 429,
+    "mean_a": 0.02459,
+    "mean_b": 0.02249,
+    "mean_diff": 0.0021,
+    "ci_low": 0.0013,
+    "ci_high": 0.00297,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@10": {
+    "n_users": 429,
+    "mean_a": 0.02147,
+    "mean_b": 0.01978,
+    "mean_diff": 0.00169,
+    "ci_low": 0.00074,
+    "ci_high": 0.00277,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@6": {
+    "n_users": 429,
+    "mean_a": 0.02441,
+    "mean_b": 0.022,
+    "mean_diff": 0.00241,
+    "ci_low": 0.00125,
+    "ci_high": 0.00374,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:recall@10": {
+    "n_users": 429,
+    "mean_a": 0.0081,
+    "mean_b": 0.00738,
+    "mean_diff": 0.00072,
+    "ci_low": -0.00014,
+    "ci_high": 0.0022,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | discovered:ndcg@50": {
+    "n_users": 710,
+    "mean_a": 0.07879,
+    "mean_b": 0.07308,
+    "mean_diff": 0.00571,
+    "ci_low": 0.00471,
+    "ci_high": 0.00668,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | discovered:ndcg@10": {
+    "n_users": 710,
+    "mean_a": 0.09509,
+    "mean_b": 0.087,
+    "mean_diff": 0.0081,
+    "ci_low": 0.00634,
+    "ci_high": 0.00997,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@50": {
+    "n_users": 429,
+    "mean_a": 0.02459,
+    "mean_b": 0.02528,
+    "mean_diff": -0.00069,
+    "ci_low": -0.00126,
+    "ci_high": -0.00026,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@10": {
+    "n_users": 429,
+    "mean_a": 0.02147,
+    "mean_b": 0.02245,
+    "mean_diff": -0.00098,
+    "ci_low": -0.00181,
+    "ci_high": -0.00029,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@6": {
+    "n_users": 429,
+    "mean_a": 0.02441,
+    "mean_b": 0.0246,
+    "mean_diff": -0.00019,
+    "ci_low": -0.00148,
+    "ci_high": 0.00078,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:recall@10": {
+    "n_users": 429,
+    "mean_a": 0.0081,
+    "mean_b": 0.00842,
+    "mean_diff": -0.00032,
+    "ci_low": -0.00069,
+    "ci_high": -6e-05,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | discovered:ndcg@50": {
+    "n_users": 710,
+    "mean_a": 0.07879,
+    "mean_b": 0.08215,
+    "mean_diff": -0.00336,
+    "ci_low": -0.00401,
+    "ci_high": -0.00273,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | discovered:ndcg@10": {
+    "n_users": 710,
+    "mean_a": 0.09509,
+    "mean_b": 0.0989,
+    "mean_diff": -0.00381,
+    "ci_low": -0.00525,
+    "ci_high": -0.00254,
+    "ci_includes_zero": false
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@50": {
+    "n_users": 429,
+    "mean_a": 0.02528,
+    "mean_b": 0.02609,
+    "mean_diff": -0.00081,
+    "ci_low": -0.00666,
+    "ci_high": 0.00507,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@10": {
+    "n_users": 429,
+    "mean_a": 0.02245,
+    "mean_b": 0.02545,
+    "mean_diff": -0.003,
+    "ci_low": -0.01064,
+    "ci_high": 0.00471,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@6": {
+    "n_users": 429,
+    "mean_a": 0.0246,
+    "mean_b": 0.02834,
+    "mean_diff": -0.00374,
+    "ci_low": -0.01331,
+    "ci_high": 0.00579,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:recall@10": {
+    "n_users": 429,
+    "mean_a": 0.00842,
+    "mean_b": 0.00811,
+    "mean_diff": 0.00032,
+    "ci_low": -0.00353,
+    "ci_high": 0.00454,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | discovered:ndcg@50": {
+    "n_users": 710,
+    "mean_a": 0.08215,
+    "mean_b": 0.10601,
+    "mean_diff": -0.02386,
+    "ci_low": -0.03059,
+    "ci_high": -0.017,
+    "ci_includes_zero": false
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | discovered:ndcg@10": {
+    "n_users": 710,
+    "mean_a": 0.0989,
+    "mean_b": 0.13064,
+    "mean_diff": -0.03174,
+    "ci_low": -0.04481,
+    "ci_high": -0.01876,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@50": {
+    "n_users": 429,
+    "mean_a": 0.02459,
+    "mean_b": 0.02609,
+    "mean_diff": -0.0015,
+    "ci_low": -0.00731,
+    "ci_high": 0.00436,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@10": {
+    "n_users": 429,
+    "mean_a": 0.02147,
+    "mean_b": 0.02545,
+    "mean_diff": -0.00398,
+    "ci_low": -0.01154,
+    "ci_high": 0.00381,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@6": {
+    "n_users": 429,
+    "mean_a": 0.02441,
+    "mean_b": 0.02834,
+    "mean_diff": -0.00393,
+    "ci_low": -0.01346,
+    "ci_high": 0.00561,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:recall@10": {
+    "n_users": 429,
+    "mean_a": 0.0081,
+    "mean_b": 0.00811,
+    "mean_diff": -0.0,
+    "ci_low": -0.00383,
+    "ci_high": 0.0043,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | discovered:ndcg@50": {
+    "n_users": 710,
+    "mean_a": 0.07879,
+    "mean_b": 0.10601,
+    "mean_diff": -0.02722,
+    "ci_low": -0.03407,
+    "ci_high": -0.02034,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | discovered:ndcg@10": {
+    "n_users": 710,
+    "mean_a": 0.09509,
+    "mean_b": 0.13064,
+    "mean_diff": -0.03555,
+    "ci_low": -0.04856,
+    "ci_high": -0.02285,
+    "ci_includes_zero": false
+   }
+  },
+  "decomp": [
+   {
+    "group": "valid",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "target": "sustained",
+    "users": 429,
+    "truth_full_total": 18609,
+    "truth_in_pool_total": 4192,
+    "candidate_omission_rate_micro": 0.7747,
+    "candidate_in_rate_macro": 0.2946,
+    "recall@10_full_truth": 0.00663,
+    "recall@10_given_in_pool": 0.01973,
+    "recall@10_v2_truth": 0.00811,
+    "recall@50_full_truth": 0.02212,
+    "recall@50_given_in_pool": 0.06629,
+    "recall@50_v2_truth": 0.0275
+   },
+   {
+    "group": "valid",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "target": "discovered",
+    "users": 710,
+    "truth_full_total": 268226,
+    "truth_in_pool_total": 49712,
+    "candidate_omission_rate_micro": 0.8147,
+    "candidate_in_rate_macro": 0.27,
+    "recall@10_full_truth": 0.00838,
+    "recall@10_given_in_pool": 0.0256,
+    "recall@10_v2_truth": 0.01038,
+    "recall@50_full_truth": 0.02705,
+    "recall@50_given_in_pool": 0.0813,
+    "recall@50_v2_truth": 0.03375
+   },
+   {
+    "group": "valid",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "target": "sustained",
+    "users": 429,
+    "truth_full_total": 18609,
+    "truth_in_pool_total": 4192,
+    "candidate_omission_rate_micro": 0.7747,
+    "candidate_in_rate_macro": 0.2946,
+    "recall@10_full_truth": 0.00642,
+    "recall@10_given_in_pool": 0.02467,
+    "recall@10_v2_truth": 0.00842,
+    "recall@50_full_truth": 0.02704,
+    "recall@50_given_in_pool": 0.08917,
+    "recall@50_v2_truth": 0.03296
+   },
+   {
+    "group": "valid",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "target": "discovered",
+    "users": 710,
+    "truth_full_total": 268226,
+    "truth_in_pool_total": 49712,
+    "candidate_omission_rate_micro": 0.8147,
+    "candidate_in_rate_macro": 0.27,
+    "recall@10_full_truth": 0.00371,
+    "recall@10_given_in_pool": 0.01457,
+    "recall@10_v2_truth": 0.00485,
+    "recall@50_full_truth": 0.0155,
+    "recall@50_given_in_pool": 0.05764,
+    "recall@50_v2_truth": 0.02015
+   },
+   {
+    "group": "valid",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "target": "sustained",
+    "users": 429,
+    "truth_full_total": 18609,
+    "truth_in_pool_total": 4711,
+    "candidate_omission_rate_micro": 0.7468,
+    "candidate_in_rate_macro": 0.322,
+    "recall@10_full_truth": 0.00587,
+    "recall@10_given_in_pool": 0.02044,
+    "recall@10_v2_truth": 0.00738,
+    "recall@50_full_truth": 0.0238,
+    "recall@50_given_in_pool": 0.07221,
+    "recall@50_v2_truth": 0.02938
+   },
+   {
+    "group": "valid",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "target": "discovered",
+    "users": 710,
+    "truth_full_total": 268226,
+    "truth_in_pool_total": 56167,
+    "candidate_omission_rate_micro": 0.7906,
+    "candidate_in_rate_macro": 0.2913,
+    "recall@10_full_truth": 0.00306,
+    "recall@10_given_in_pool": 0.01088,
+    "recall@10_v2_truth": 0.004,
+    "recall@50_full_truth": 0.01384,
+    "recall@50_given_in_pool": 0.0465,
+    "recall@50_v2_truth": 0.01803
+   },
+   {
+    "group": "valid",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "target": "sustained",
+    "users": 429,
+    "truth_full_total": 18609,
+    "truth_in_pool_total": 4711,
+    "candidate_omission_rate_micro": 0.7468,
+    "candidate_in_rate_macro": 0.322,
+    "recall@10_full_truth": 0.00616,
+    "recall@10_given_in_pool": 0.02191,
+    "recall@10_v2_truth": 0.0081,
+    "recall@50_full_truth": 0.02608,
+    "recall@50_given_in_pool": 0.0788,
+    "recall@50_v2_truth": 0.03184
+   },
+   {
+    "group": "valid",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "target": "discovered",
+    "users": 710,
+    "truth_full_total": 268226,
+    "truth_in_pool_total": 56167,
+    "candidate_omission_rate_micro": 0.7906,
+    "candidate_in_rate_macro": 0.2913,
+    "recall@10_full_truth": 0.00329,
+    "recall@10_given_in_pool": 0.01159,
+    "recall@10_v2_truth": 0.00429,
+    "recall@50_full_truth": 0.01491,
+    "recall@50_given_in_pool": 0.04964,
+    "recall@50_v2_truth": 0.01934
+   }
+  ],
+  "discovery": [
+   {
+    "group": "valid",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 1.0,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.7453,
+    "sustain_mean_S_top10": 0.1666,
+    "sustained_precision@10": 0.01314,
+    "discovered_precision@10": 0.1231
+   },
+   {
+    "group": "valid",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9968,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.9782,
+    "sustain_mean_S_top10": 0.1974,
+    "sustained_precision@10": 0.01162,
+    "discovered_precision@10": 0.09018
+   },
+   {
+    "group": "valid",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9948,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.98,
+    "sustain_mean_S_top10": 0.2089,
+    "sustained_precision@10": 0.0101,
+    "discovered_precision@10": 0.07773
+   },
+   {
+    "group": "valid",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9956,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.9787,
+    "sustain_mean_S_top10": 0.203,
+    "sustained_precision@10": 0.01065,
+    "discovered_precision@10": 0.08423
+   }
+  ]
+ },
+ "test": {
+  "group": "test",
+  "users": 741,
+  "boot": {
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@50": {
+    "n_users": 442,
+    "mean_a": 0.02811,
+    "mean_b": 0.0263,
+    "mean_diff": 0.00181,
+    "ci_low": 0.0009,
+    "ci_high": 0.00268,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@10": {
+    "n_users": 442,
+    "mean_a": 0.0245,
+    "mean_b": 0.02225,
+    "mean_diff": 0.00225,
+    "ci_low": 0.0011,
+    "ci_high": 0.00346,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:ndcg@6": {
+    "n_users": 442,
+    "mean_a": 0.02732,
+    "mean_b": 0.0236,
+    "mean_diff": 0.00373,
+    "ci_low": 0.00219,
+    "ci_high": 0.00547,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | sustained:recall@10": {
+    "n_users": 442,
+    "mean_a": 0.01131,
+    "mean_b": 0.01081,
+    "mean_diff": 0.0005,
+    "ci_low": -0.00086,
+    "ci_high": 0.00182,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | discovered:ndcg@50": {
+    "n_users": 730,
+    "mean_a": 0.07866,
+    "mean_b": 0.07152,
+    "mean_diff": 0.00714,
+    "ci_low": 0.00608,
+    "ci_high": 0.00821,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B3_service_D1_cap_share | discovered:ndcg@10": {
+    "n_users": 730,
+    "mean_a": 0.0932,
+    "mean_b": 0.08478,
+    "mean_diff": 0.00843,
+    "ci_low": 0.0066,
+    "ci_high": 0.01036,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@50": {
+    "n_users": 442,
+    "mean_a": 0.02811,
+    "mean_b": 0.02837,
+    "mean_diff": -0.00026,
+    "ci_low": -0.00081,
+    "ci_high": 0.00033,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@10": {
+    "n_users": 442,
+    "mean_a": 0.0245,
+    "mean_b": 0.02532,
+    "mean_diff": -0.00082,
+    "ci_low": -0.0018,
+    "ci_high": 0.00016,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:ndcg@6": {
+    "n_users": 442,
+    "mean_a": 0.02732,
+    "mean_b": 0.02706,
+    "mean_diff": 0.00026,
+    "ci_low": -0.00057,
+    "ci_high": 0.00124,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | sustained:recall@10": {
+    "n_users": 442,
+    "mean_a": 0.01131,
+    "mean_b": 0.01174,
+    "mean_diff": -0.00043,
+    "ci_low": -0.001,
+    "ci_high": -8e-05,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | discovered:ndcg@50": {
+    "n_users": 730,
+    "mean_a": 0.07866,
+    "mean_b": 0.0823,
+    "mean_diff": -0.00364,
+    "ci_low": -0.00445,
+    "ci_high": -0.00287,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B2_w05_D0_s_only | discovered:ndcg@10": {
+    "n_users": 730,
+    "mean_a": 0.0932,
+    "mean_b": 0.09601,
+    "mean_diff": -0.0028,
+    "ci_low": -0.00415,
+    "ci_high": -0.00141,
+    "ci_includes_zero": false
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@50": {
+    "n_users": 442,
+    "mean_a": 0.02837,
+    "mean_b": 0.02846,
+    "mean_diff": -9e-05,
+    "ci_low": -0.00553,
+    "ci_high": 0.0058,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@10": {
+    "n_users": 442,
+    "mean_a": 0.02532,
+    "mean_b": 0.02633,
+    "mean_diff": -0.00101,
+    "ci_low": -0.00883,
+    "ci_high": 0.00694,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:ndcg@6": {
+    "n_users": 442,
+    "mean_a": 0.02706,
+    "mean_b": 0.02641,
+    "mean_diff": 0.00065,
+    "ci_low": -0.00859,
+    "ci_high": 0.01015,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | sustained:recall@10": {
+    "n_users": 442,
+    "mean_a": 0.01174,
+    "mean_b": 0.0112,
+    "mean_diff": 0.00054,
+    "ci_low": -0.00489,
+    "ci_high": 0.00733,
+    "ci_includes_zero": true
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | discovered:ndcg@50": {
+    "n_users": 730,
+    "mean_a": 0.0823,
+    "mean_b": 0.10891,
+    "mean_diff": -0.02662,
+    "ci_low": -0.03373,
+    "ci_high": -0.01947,
+    "ci_includes_zero": false
+   },
+   "B2_w05_D0_s_only vs B1_popularity_D0 | discovered:ndcg@10": {
+    "n_users": 730,
+    "mean_a": 0.09601,
+    "mean_b": 0.12804,
+    "mean_diff": -0.03203,
+    "ci_low": -0.04379,
+    "ci_high": -0.0205,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@50": {
+    "n_users": 442,
+    "mean_a": 0.02811,
+    "mean_b": 0.02846,
+    "mean_diff": -0.00035,
+    "ci_low": -0.00573,
+    "ci_high": 0.00557,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@10": {
+    "n_users": 442,
+    "mean_a": 0.0245,
+    "mean_b": 0.02633,
+    "mean_diff": -0.00183,
+    "ci_low": -0.00965,
+    "ci_high": 0.00612,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:ndcg@6": {
+    "n_users": 442,
+    "mean_a": 0.02732,
+    "mean_b": 0.02641,
+    "mean_diff": 0.00092,
+    "ci_low": -0.0083,
+    "ci_high": 0.01045,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | sustained:recall@10": {
+    "n_users": 442,
+    "mean_a": 0.01131,
+    "mean_b": 0.0112,
+    "mean_diff": 0.00011,
+    "ci_low": -0.00532,
+    "ci_high": 0.00688,
+    "ci_includes_zero": true
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | discovered:ndcg@50": {
+    "n_users": 730,
+    "mean_a": 0.07866,
+    "mean_b": 0.10891,
+    "mean_diff": -0.03025,
+    "ci_low": -0.03751,
+    "ci_high": -0.02297,
+    "ci_includes_zero": false
+   },
+   "A_D1_cap_share_m0.25 vs B1_popularity_D0 | discovered:ndcg@10": {
+    "n_users": 730,
+    "mean_a": 0.0932,
+    "mean_b": 0.12804,
+    "mean_diff": -0.03483,
+    "ci_low": -0.04688,
+    "ci_high": -0.02323,
+    "ci_includes_zero": false
+   }
+  },
+  "decomp": [
+   {
+    "group": "test",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "target": "sustained",
+    "users": 442,
+    "truth_full_total": 17638,
+    "truth_in_pool_total": 3972,
+    "candidate_omission_rate_micro": 0.7748,
+    "candidate_in_rate_macro": 0.2927,
+    "recall@10_full_truth": 0.00896,
+    "recall@10_given_in_pool": 0.0313,
+    "recall@10_v2_truth": 0.0112,
+    "recall@50_full_truth": 0.02848,
+    "recall@50_given_in_pool": 0.08889,
+    "recall@50_v2_truth": 0.03482
+   },
+   {
+    "group": "test",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "target": "discovered",
+    "users": 730,
+    "truth_full_total": 279277,
+    "truth_in_pool_total": 53814,
+    "candidate_omission_rate_micro": 0.8073,
+    "candidate_in_rate_macro": 0.2681,
+    "recall@10_full_truth": 0.0066,
+    "recall@10_given_in_pool": 0.0216,
+    "recall@10_v2_truth": 0.00959,
+    "recall@50_full_truth": 0.02476,
+    "recall@50_given_in_pool": 0.07804,
+    "recall@50_v2_truth": 0.03294
+   },
+   {
+    "group": "test",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "target": "sustained",
+    "users": 442,
+    "truth_full_total": 17638,
+    "truth_in_pool_total": 3972,
+    "candidate_omission_rate_micro": 0.7748,
+    "candidate_in_rate_macro": 0.2927,
+    "recall@10_full_truth": 0.00973,
+    "recall@10_given_in_pool": 0.02774,
+    "recall@10_v2_truth": 0.01174,
+    "recall@50_full_truth": 0.02881,
+    "recall@50_given_in_pool": 0.08872,
+    "recall@50_v2_truth": 0.03577
+   },
+   {
+    "group": "test",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "target": "discovered",
+    "users": 730,
+    "truth_full_total": 279277,
+    "truth_in_pool_total": 53814,
+    "candidate_omission_rate_micro": 0.8073,
+    "candidate_in_rate_macro": 0.2681,
+    "recall@10_full_truth": 0.00402,
+    "recall@10_given_in_pool": 0.0151,
+    "recall@10_v2_truth": 0.0055,
+    "recall@50_full_truth": 0.0182,
+    "recall@50_given_in_pool": 0.06094,
+    "recall@50_v2_truth": 0.02419
+   },
+   {
+    "group": "test",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "target": "sustained",
+    "users": 442,
+    "truth_full_total": 17638,
+    "truth_in_pool_total": 4487,
+    "candidate_omission_rate_micro": 0.7456,
+    "candidate_in_rate_macro": 0.3225,
+    "recall@10_full_truth": 0.00911,
+    "recall@10_given_in_pool": 0.02164,
+    "recall@10_v2_truth": 0.01081,
+    "recall@50_full_truth": 0.0279,
+    "recall@50_given_in_pool": 0.07467,
+    "recall@50_v2_truth": 0.03444
+   },
+   {
+    "group": "test",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "target": "discovered",
+    "users": 730,
+    "truth_full_total": 279277,
+    "truth_in_pool_total": 60138,
+    "candidate_omission_rate_micro": 0.7847,
+    "candidate_in_rate_macro": 0.2922,
+    "recall@10_full_truth": 0.0033,
+    "recall@10_given_in_pool": 0.01116,
+    "recall@10_v2_truth": 0.0045,
+    "recall@50_full_truth": 0.01461,
+    "recall@50_given_in_pool": 0.04592,
+    "recall@50_v2_truth": 0.01942
+   },
+   {
+    "group": "test",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "target": "sustained",
+    "users": 442,
+    "truth_full_total": 17638,
+    "truth_in_pool_total": 4487,
+    "candidate_omission_rate_micro": 0.7456,
+    "candidate_in_rate_macro": 0.3225,
+    "recall@10_full_truth": 0.00938,
+    "recall@10_given_in_pool": 0.02341,
+    "recall@10_v2_truth": 0.01131,
+    "recall@50_full_truth": 0.02869,
+    "recall@50_given_in_pool": 0.078,
+    "recall@50_v2_truth": 0.03557
+   },
+   {
+    "group": "test",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "target": "discovered",
+    "users": 730,
+    "truth_full_total": 279277,
+    "truth_in_pool_total": 60138,
+    "candidate_omission_rate_micro": 0.7847,
+    "candidate_in_rate_macro": 0.2922,
+    "recall@10_full_truth": 0.00368,
+    "recall@10_given_in_pool": 0.01242,
+    "recall@10_v2_truth": 0.00502,
+    "recall@50_full_truth": 0.01649,
+    "recall@50_given_in_pool": 0.05149,
+    "recall@50_v2_truth": 0.02207
+   }
+  ],
+  "discovery": [
+   {
+    "group": "test",
+    "config": "B1_popularity_D0",
+    "label": "인기순",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9999,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.7445,
+    "sustain_mean_S_top10": 0.1662,
+    "sustained_precision@10": 0.01471,
+    "discovered_precision@10": 0.12335
+   },
+   {
+    "group": "test",
+    "config": "B2_w05_D0_s_only",
+    "label": "기존 W4 (w=0.5, 태그∧S 후보)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9968,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.98,
+    "sustain_mean_S_top10": 0.1944,
+    "sustained_precision@10": 0.01269,
+    "discovered_precision@10": 0.0888
+   },
+   {
+    "group": "test",
+    "config": "B3_service_D1_cap_share",
+    "label": "현재 서비스 (F, scale 1.0)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9948,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.9816,
+    "sustain_mean_S_top10": 0.2062,
+    "sustained_precision@10": 0.01066,
+    "discovered_precision@10": 0.07665
+   },
+   {
+    "group": "test",
+    "config": "A_D1_cap_share_m0.25",
+    "label": "채택 (F, scale 0.25)",
+    "novelty_new_artist_share": 1.0,
+    "novelty_mean_pop_percentile": 0.9955,
+    "novelty_longtail_share(pop<p50)": 0.0,
+    "taste_fit_mean_P_percentile_in_pool(profile users)": 0.9804,
+    "sustain_mean_S_top10": 0.2001,
+    "sustained_precision@10": 0.01174,
+    "discovered_precision@10": 0.08394
+   }
+  ],
+  "limits": "기존 공개 test 와 같은 사용자(독립 미사용 집합 아님). SELECTION_MANIFEST 고정 설정만 1회 평가. 결과로 설정을 바꾸지 않음"
+ }
+}

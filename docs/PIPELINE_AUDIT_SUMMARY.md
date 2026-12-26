@@ -53,7 +53,8 @@
 | --- | --- | --- |
 | `personal.mode` / `fixed_w` | fixed / 0.5 | 유지 |
 | `candidates.pool_policy` | **fill** (변경) | 구조 결함 수정 |
-| `ranking.missing_p_policy` | **cap_share** (변경) | **잠정 서비스 보호 정책** — 정확도 개선을 입증한 것이 아님 |
+| `ranking.missing_p_policy` | **cap_share** (변경) | 3.5차 잠정 보호 정책. 최종 평가(키트 v2)에서 유지 결정 |
+| `ranking.missing_cap_scale` | **0.25** (최종 평가, 신규) | 결측 노출 상한 배율. 현재 서비스(1.0) 대비 유의 개선, 기존 W4 대비 우위는 입증 안 됨 — [FINAL_EVALUATION_REPORT.md](FINAL_EVALUATION_REPORT.md) |
 | `ranking.tie_break` | **popularity** (변경) | 같은 점수 안 결정적 정렬 |
 | `ranking.normalization` / `normalization_unit` | percentile_rank / track | 유지 |
 | 최근 취향·커버리지 가중치 (`personal.mode: confidence`) | 비활성 | 실데이터 평가 전 |
@@ -93,6 +94,8 @@
 
 ## 8. 추가 데이터 도착 후 재실험
 
+> **키트 v2 최종 평가 완료(2026-12-26):** 결과는 [FINAL_EVALUATION_REPORT.md](FINAL_EVALUATION_REPORT.md), 채택 정책은 [FINAL_POLICY_PROPOSAL.md](FINAL_POLICY_PROPOSAL.md). 아래는 원래 절차 기록이다.
+
 1. [DATA_REQUEST_V2.md](DATA_REQUEST_V2.md) 의 파일을 키트 폴더에 넣고 `SHA256SUMS.txt` 에 추가한다.
 2. 검증: `.venv\Scripts\python.exe -B scripts\run_kit_v2.py --kit <키트 폴더> --validate-only`
 3. 실험: `.venv\Scripts\python.exe -B scripts\run_kit_v2.py --kit <키트 폴더>` — valid 만, 핵심 비교는 사용자 단위 paired bootstrap 5,000회(seed 42), 조정값은 5-fold 교차검증.
@@ -108,6 +111,7 @@ candidates:
   pool_policy: legacy          # fill → legacy
 ranking:
   missing_p_policy: s_only     # cap_share → s_only
+  missing_cap_scale: 1.0       # 0.25 → 1.0 (최종 평가 이전 F)
   tie_break: track_key         # popularity → track_key
 purposes:
   artist_focus: {..., exempt_seed_diversity: false}   # 중심 아티스트 다양성 예외 끄기 (novelty_default 키 삭제)
