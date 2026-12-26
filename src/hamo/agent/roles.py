@@ -29,7 +29,8 @@ class RequestAgent:
                              max_retry=self.s["parse_retry"])
 
     def merge(self, parsed, state: SessionState, catalog: pd.DataFrame) -> MergeResult:
-        return validate_merge(parsed, state, catalog, self.s["defaults"]["duration_min"], self.s["novelty_default"])
+        return validate_merge(parsed, state, catalog, self.s["defaults"]["duration_min"], self.s["novelty_default"],
+                              genres=self.s.get("genres"))
 
 
 class ExplainerAgent:
@@ -40,8 +41,10 @@ class ExplainerAgent:
         self.llm = llm
 
     def evidence(self, cur, spec, catalog, mu, fallbacks) -> dict:
-        return build_evidence(cur.result, cur.ranked, spec, catalog, mu, cur.rank_summary, fallbacks,
-                              self.s["min_support_display"], self.s["explain"]["max_tracks_listed"])
+        ev = build_evidence(cur.result, cur.ranked, spec, catalog, mu, cur.rank_summary, fallbacks,
+                            self.s["min_support_display"], self.s["explain"]["max_tracks_listed"])
+        ev["purpose_notes"] = list(getattr(cur, "purpose_notes", []) or [])
+        return ev
 
     def explain(self, ev: dict, budget: CallBudget, use_llm: bool) -> tuple[Explanation, dict]:
         return explain(ev, RoleBudget(budget, self.llm, self.name), self.s["llm"]["max_tokens_explain"], use_llm)

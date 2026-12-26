@@ -2,7 +2,8 @@
 
 필드 우선순위: 새 명시 조건 > 이전 유지 조건(변경/설명 요청일 때) > 저장 설정 > 표시된 기본값.
 사용자 ID·기준 시점·버전은 Python 세션이 확정한다 (LLM 이 정하지 않음).
-변경 필드별 재실행 단계: 무드·상황·제외 → 후보부터, 가중치 → 랭킹, 길이·새 곡 비율 → 구성, 설명 → 근거 조회.
+변경 필드별 재실행 단계: 무드·상황·제외·목적·중심 아티스트 → 후보부터, 가중치 → 랭킹, 길이·새 곡 비율 → 구성, 설명 → 근거 조회.
+목적(purpose): 새 명시 > 이전 조건(변경/설명 요청일 때) > everyday. 중심 아티스트 이름은 제외 아티스트와 같은 정규화 일치만 쓴다.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ class Stage(IntEnum):
 FIELD_STAGE = {
     "mood": Stage.CANDIDATES, "context": Stage.CANDIDATES, "exclude_artist_keys": Stage.CANDIDATES,
     "weights": Stage.RANK, "duration_sec": Stage.PLAYLIST, "novelty": Stage.PLAYLIST,
+    "purpose": Stage.CANDIDATES, "seed_artist_keys": Stage.CANDIDATES, "genre_tags": Stage.CANDIDATES,
 }
 
 
@@ -49,7 +51,8 @@ class SessionState:
             return {}
         s = self.spec
         return {"spec": {"mood": s.mood.model_dump(), "context": s.context, "duration_min": s.duration_sec / 60,
-                         "novelty": s.novelty, "excluded_artist_count": len(s.exclude_artist_keys)}}
+                         "novelty": s.novelty, "excluded_artist_count": len(s.exclude_artist_keys),
+                         "purpose": s.purpose, "seed_artist_count": len(s.seed_artist_keys)}}
 
 
 @dataclass
@@ -58,6 +61,8 @@ class MergeResult:
     changed_fields: list[str]
     rerun_from: Stage
     unresolved_exclusions: list[str]
+    unresolved_seeds: list[str] = field(default_factory=list)   # 카탈로그에서 찾지 못한 중심 아티스트 이름 (적용 안 됨)
+    unresolved_genres: list[str] = field(default_factory=list)  # 장르 사전·카탈로그 태그로 확정하지 못한 장르 표현
 
 
 _NAME_INDEX: dict[int, tuple[pd.DataFrame, dict]] = {}
@@ -93,7 +98,7 @@ def resolve_artist_names(names: list[str], catalog: pd.DataFrame) -> tuple[list[
 
 
 def validate_merge(parsed: ParsedRequest, state: SessionState, catalog: pd.DataFrame,
-                   default_duration_min: float, default_novelty: float) -> MergeResult:
+                   default_duration_min: float, default_novelty: float, genres: list[dict] | None = None) -> MergeResult:
     prev = state.spec if parsed.intent in ("modify_playlist", "explain") else None
     saved = state.saved_settings
     defaulted: list[str] = []
@@ -131,6 +136,48 @@ def validate_merge(parsed: ParsedRequest, state: SessionState, catalog: pd.DataF
     saved_keys, saved_unres = resolve_artist_names(saved.get("exclude_artist_names", []), catalog)
     excl = set(new_keys) | set(saved_keys) | (set(prev.exclude_artist_keys) if prev else set())
 
+    # 목적: 새 명시 > 이전 유지 > everyday. 중심 아티스트는 artist_focus 일 때만 (명시 제외가 우선)
+    if parsed.purpose is not None:
+        purpose = parsed.purpose
+    elif prev:
+        purpose = prev.purpose
+    else:
+        purpose = "everyday"
+    seed_keys, unresolved_seeds = resolve_artist_names(parsed.seed_artist_names, catalog)
+    if not parsed.seed_artist_names and prev and purpose == "artist_focus":
+        seed_keys = list(prev.seed_artist_keys)
+    seed_keys = sorted(set(seed_keys) - excl) if purpose == "artist_focus" else []
+
+    # 장르 (3차 보완): 말한 장르 + '<이름> 위주' 에서 아티스트로 못 찾은 이름 중 장르/태그인 것. 카탈로그 태그로만 확정
+    genre_tags: list[str] = []
+    genre_names: list[str] = []
+    unresolved_genres: list[str] = []
+    if "tags" in catalog.columns:
+        from hamo.recommend.genre import catalog_tags, detect_genres, resolve
+        avail = catalog_tags(catalog)
+        g_in = list(parsed.genre_names)
+        still_unresolved = []
+        for n in unresolved_seeds:                   # 아티스트가 아니면 장르 표현인지 본다
+            hit = detect_genres(n, genres or []) or ([n] if n.strip().lower() in avail else [])
+            if hit:
+                g_in += hit
+            else:
+                still_unresolved.append(n)
+        unresolved_seeds = still_unresolved
+        if g_in:
+            genre_tags, genre_names, unresolved_genres, _ = resolve(g_in, genres or [], avail)
+            if not genre_tags:                       # 장르를 말했지만 데이터에 그 태그가 없음 → 숨기지 않고 미충족으로
+                genre_names = list(dict.fromkeys(g_in))
+        elif prev and not parsed.genre_names and parsed.purpose is None:
+            genre_tags, genre_names = list(prev.genre_tags), list(prev.genre_names)
+    if (genre_tags or genre_names) and purpose in ("everyday", "artist_focus") and not seed_keys:
+        purpose = "genre_focus"
+    if purpose == "artist_focus" and not seed_keys:
+        purpose = "everyday"
+        defaulted.append("purpose(중심 아티스트 없음 → everyday)")
+    if purpose == "artist_focus":
+        genre_tags, genre_names = [], []
+
     state_versions = SessionVersions(
         user_id=state.user_id, as_of=state.as_of, profile_version=state.profile_version,
         request_version=state.request_version + 1, data_version=state.data_version,
@@ -138,7 +185,8 @@ def validate_merge(parsed: ParsedRequest, state: SessionState, catalog: pd.DataF
     )
     spec = RequestSpec(intent=parsed.intent, mood=Mood(**mood), context=context, duration_sec=duration_sec,
                        novelty=novelty, exclude_artist_keys=sorted(excl), defaulted_fields=defaulted,
-                       versions=state_versions)
+                       versions=state_versions, purpose=purpose, seed_artist_keys=seed_keys,
+                       genre_tags=genre_tags, genre_names=genre_names)
 
     old = state.spec
     changed: list[str] = []
@@ -153,6 +201,12 @@ def validate_merge(parsed: ParsedRequest, state: SessionState, catalog: pd.DataF
             changed.append("duration_sec")
         if spec.novelty != old.novelty:
             changed.append("novelty")
+        if spec.purpose != old.purpose:
+            changed.append("purpose")
+        if spec.seed_artist_keys != old.seed_artist_keys:
+            changed.append("seed_artist_keys")
+        if spec.genre_tags != old.genre_tags:
+            changed.append("genre_tags")
 
     if parsed.intent == "explain" and old is not None and not changed:
         rerun = Stage.EXPLAIN
@@ -162,4 +216,4 @@ def validate_merge(parsed: ParsedRequest, state: SessionState, catalog: pd.DataF
         rerun = min(FIELD_STAGE[f] for f in changed)
     else:
         rerun = Stage.PLAYLIST
-    return MergeResult(spec, changed, rerun, unresolved + saved_unres)
+    return MergeResult(spec, changed, rerun, unresolved + saved_unres, unresolved_seeds, unresolved_genres)

@@ -131,10 +131,20 @@ class Agent:
         spec = mr.spec
         tr.log("merge", agent=self.request.name, spec=spec.model_dump(), changed_fields=mr.changed_fields,
                rerun_from=mr.rerun_from.name, unresolved_exclusions=mr.unresolved_exclusions,
-               defaulted_fields=spec.defaulted_fields)
+               unresolved_seeds=mr.unresolved_seeds, defaulted_fields=spec.defaulted_fields)
         errors: list[str] = []
         if mr.unresolved_exclusions:
             errors.append(f"카탈로그에서 찾지 못한 제외 아티스트(적용 안 됨): {mr.unresolved_exclusions}")
+        if mr.unresolved_seeds:
+            # 장르 이름은 병합 단계에서 장르 요청(genre_focus)으로 옮겨진다. 여기 남은 이름 중 태그 어휘와 같은 것은
+            # 오류로 보이지 않게 trace 에만 남긴다 (예: 카탈로그 태그엔 없고 어휘에만 있는 태그)
+            vocab = {t.lower() for t in (b.tags.vocab if b.tags else [])}
+            tag_like = [n for n in mr.unresolved_seeds if n.strip().lower() in vocab]
+            missing = [n for n in mr.unresolved_seeds if n not in tag_like]
+            if tag_like:
+                tr.log("merge_note", note="seed_is_tag_not_artist", names=tag_like)
+            if missing:
+                errors.append(f"카탈로그에서 찾지 못한 중심 아티스트(적용 안 됨): {missing}")
 
         # 3) 설명만: 지난 근거 재사용
         cache = state.cache
@@ -150,6 +160,21 @@ class Agent:
         # 4) CuratorAgent: 후보·랭킹·구성·검증
         cur = self.curator.run(spec, state, mr.rerun_from, b, tr, rid)
         fallbacks.extend(cur.fallbacks)
+        unmet_reason = (cur.candidates.diagnostics.get("purpose") or {}).get("unmet_reason")
+        if not cur.candidates.candidates and unmet_reason:
+            # 목적 자체를 충족할 후보가 없음 (예: 들은 기록 없는 사용자의 '다시 듣기') → 실패가 아니라 미충족으로 정직하게 알린다
+            gname = ", ".join(spec.genre_names) or "요청한"
+            if unmet_reason.startswith("genre_unavailable"):
+                msg = f"'{gname}' 장르 정보가 지금 데이터에 없어 장르 추천을 만들 수 없어요. 다른 장르나 평소 추천은 할 수 있어요."
+            elif unmet_reason.startswith("genre_no_tracks"):
+                msg = f"'{gname}' 장르에서 다른 조건(분위기·제외)까지 맞는 곡이 없어요. 조건을 줄여 다시 요청해 주세요."
+            else:
+                msg = {"replay": "아직 들은 기록이 없어 '다시 듣기' 플레이리스트를 만들 수 없어요. 평소 추천이나 새로운 음악 추천은 할 수 있어요."
+                       }.get(spec.purpose, "요청한 목적에 맞는 후보 곡이 없어요.")
+            tr.log("done", status="unmet", reason=unmet_reason, purpose=spec.purpose)
+            return resp(status="unmet", parse_source=po.source, spec=spec, playlist=cur.result, validation=cur.validation,
+                        errors=errors + [msg], rerun_from=mr.rerun_from.name,
+                        rejected_counts=cur.candidates.rejected_counts)
         if not cur.validation.ok:      # 검증 통과 전에는 성공 처리하지 않는다
             tr.log("done", status="failed")
             return resp(status="failed", parse_source=po.source, spec=spec, validation=cur.validation,

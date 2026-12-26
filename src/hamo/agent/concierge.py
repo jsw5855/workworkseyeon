@@ -127,6 +127,10 @@ class ConciergeAgent:
             msg = "플레이리스트를 만들지 못했어요. " + "; ".join(r.errors[:2])
             return AssistantTurn("error", msg, route, response=r, agents=agents)
         p = r.playlist
+        if r.status == "unmet" and not r.tracks:          # 후보 자체가 없음: 이유만 쉽게 안내
+            msg = r.errors[-1] if r.errors else "조건에 맞는 곡을 찾지 못했어요(미충족)."
+            return AssistantTurn("error", msg, route, response=r, agents=agents,
+                                 suggestions=["30분 추천해줘", "새로운 음악 30분"])
         head = f"{round(p.duration_actual_sec / 60)}분짜리 {len(p.selected_ids)}곡을 골랐어요."
         if r.status == "unmet":
             head = "조건을 다 맞추지는 못했어요(미충족). " + head

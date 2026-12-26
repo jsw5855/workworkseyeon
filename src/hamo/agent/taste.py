@@ -63,7 +63,8 @@ class TasteAgent:
         prof = self.data.profile(user_id, as_of)
         tags = self.data.tag_space()
         fixed = self.s["personal"].get("fixed_w") if self.s["personal"].get("mode") == "fixed" else None
-        w, n, st = personal_weight(prof, tags, float(self.s["personal"]["k"]), fixed)
+        conf = self.s["personal"].get("confidence") if self.s["personal"].get("mode") == "confidence" else None
+        w, n, st = personal_weight(prof, tags, float(self.s["personal"]["k"]), fixed, confidence=conf)
         c = TasteCard(available=prof is not None, n_valid_artist_days=n, w=w, personal_status=st,
                       as_of=prof.as_of if prof else None, coverage=prof.coverage if prof else None)
         if st == "ok":
