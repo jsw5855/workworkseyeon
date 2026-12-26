@@ -9,6 +9,8 @@ LLM 은 parse 와 설명 문장 다듬기에서만 쓰인다. 후보 ID·점수�
 
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 from typing import Literal
 
@@ -61,6 +63,31 @@ class AgentResponse(BaseModel):
     rank_summary: dict = Field(default_factory=dict)
     rejected_counts: dict = Field(default_factory=dict)
     trace_path: str
+    # 4차 멀티턴: 해석·병합 안내 (조건 유지·취소·교체·피드백 반영, 템포 대체 등). 화면에 그대로 보여 줄 문장
+    notes: list[str] = Field(default_factory=list)
+
+
+def data_error_message(e: Exception) -> str:
+    """사용자 문구: 어떤 파일이 문제인지(파일 이름만)와 다음 행동. PC 의 절대 경로는 넣지 않는다(trace 에만)."""
+    names = sorted(set(re.findall(r"[\w.-]+\.(?:parquet|json|npz|csv)", str(e))))
+    what = f"({', '.join(names)})" if names else ""
+    return f"추천에 필요한 데이터 파일{what}을 읽지 못했어요(파일 없음 또는 손상). 관리자에게 알려 주세요."
+
+
+_STAGE_KO = {"duration_missing": "길이 정보가 있는 곡", "excluded_artist": "빼 달라고 한 아티스트를 제외한 곡",
+             "excluded_track": "빼 달라고 한 곡을 제외한 곡", "excluded_tag": "빼기로 한 장르를 제외한 곡",
+             "purpose_known_artist": "아직 안 들어 본 아티스트의 곡", "purpose_not_known_track": "예전에 들어 본 곡",
+             "purpose_non_seed": "요청한 아티스트와 비슷한 아티스트의 곡", "genre_mismatch": "요청한 장르의 곡",
+             "mood_unknown": "분위기 정보가 있는 곡", "mood_mismatch": "요청한 분위기에 맞는 곡"}
+
+
+def no_candidate_message(diag: dict) -> str:
+    """후보가 0곡일 때 사용자 문구: 곡이 처음 0이 된 단계를 이유로 쓴다 (내부 단계 이름은 노출하지 않음)."""
+    for st in (diag or {}).get("stages", []):
+        if st.get("applied", True) and st.get("before", 0) > 0 and st.get("after", 1) == 0:
+            what = _STAGE_KO.get(st.get("stage"), "조건에 맞는 곡")
+            return f"지금 데이터에는 {what}이 없어 플레이리스트를 만들 수 없어요. 조건을 바꾸거나 줄여서 다시 요청해 주세요."
+    return "조건에 맞는 곡이 데이터에 없어 플레이리스트를 만들 수 없어요. 조건을 바꿔 다시 요청해 주세요."
 
 
 class Agent:
@@ -88,12 +115,13 @@ class Agent:
 
     # ------------------------------------------------------------------ main
     def handle(self, text: str, state: SessionState, use_llm_explain: bool | None = None,
-               tracer: Tracer | None = None, parsed_override=None) -> AgentResponse:
+               tracer: Tracer | None = None, parsed_override=None, budget: CallBudget | None = None) -> AgentResponse:
         """parsed_override: 해석을 건너뛰고 이 ParsedRequest 로 진행 (기억 변경 뒤 같은 조건으로 다시 만들 때 등)."""
         s = self.settings
         tr = tracer or Tracer(self.trace_path)
         rid = tr.request_id
-        budget = CallBudget(self.llm, s["max_llm_calls"])
+        # 한 턴의 LLM 호출 상한은 라우터·해석·설명 전체에 공통 (concierge 가 만든 예산을 넘겨받으면 그것을 쓴다)
+        budget = budget if budget is not None else CallBudget(self.llm, s["max_llm_calls"])
         fallbacks: list[str] = []
         resp = lambda **kw: AgentResponse(request_id=rid, trace_path=str(self.trace_path),  # noqa: E731
                                           llm_calls=budget.calls, fallbacks=fallbacks, **kw)
@@ -116,7 +144,8 @@ class Agent:
             tr.log("done", status="clarification", question=p.clarification_question)
             return resp(status="clarification", parse_source=po.source, clarification_question=p.clarification_question)
         if p.intent in ("explain", "modify_playlist") and state.spec is None:
-            q = "아직 만든 플레이리스트가 없어요. 어떤 상황에서 몇 분 들을지 알려 주세요."
+            q = ("이번 대화에서 아직 만든 플레이리스트가 없어요(지난 대화의 추천은 여기서 볼 수 없어요). "
+                 "어떤 상황에서 몇 분 들을지 알려 주세요.")
             tr.log("done", status="clarification", question=q, reason=f"{p.intent}_without_previous")
             return resp(status="clarification", parse_source=po.source, clarification_question=q)
 
@@ -126,12 +155,20 @@ class Agent:
         except (DataUnavailableError, DataContractError) as e:
             tr.log("data", error=str(e), error_type=type(e).__name__)
             tr.log("done", status="failed")
-            return resp(status="failed", parse_source=po.source, errors=[str(e)])
+            return resp(status="failed", parse_source=po.source,
+                        errors=[data_error_message(e)])
         mr: MergeResult = self.request.merge(p, state, b.catalog)
         spec = mr.spec
+        notes = list(dict.fromkeys(list(po.notes) + list(mr.notes)))
         tr.log("merge", agent=self.request.name, spec=spec.model_dump(), changed_fields=mr.changed_fields,
                rerun_from=mr.rerun_from.name, unresolved_exclusions=mr.unresolved_exclusions,
-               unresolved_seeds=mr.unresolved_seeds, defaulted_fields=spec.defaulted_fields)
+               unresolved_seeds=mr.unresolved_seeds, defaulted_fields=spec.defaulted_fields,
+               track_refs=list(p.track_refs), unresolved_refs=mr.unresolved_refs, feedback=p.feedback,
+               feedback_scope=p.feedback_scope, clear_fields=list(p.clear_fields), notes=notes)
+        if mr.clarification:
+            # 결과가 지시 대상(첫 번째 곡 등)·모순 해석에 달려 있음 → 묻는다. state 는 바꾸지 않는다 (다시 보내도 한 번만 적용)
+            tr.log("done", status="clarification", question=mr.clarification, reason="merge")
+            return resp(status="clarification", parse_source=po.source, clarification_question=mr.clarification)
         errors: list[str] = []
         if mr.unresolved_exclusions:
             errors.append(f"카탈로그에서 찾지 못한 제외 아티스트(적용 안 됨): {mr.unresolved_exclusions}")
@@ -146,8 +183,20 @@ class Agent:
             if missing:
                 errors.append(f"카탈로그에서 찾지 못한 중심 아티스트(적용 안 됨): {missing}")
 
-        # 3) 설명만: 지난 근거 재사용
+        # 3) 설명만 / 조건 변화 없는 '좋아요': 지난 근거·결과 재사용
         cache = state.cache
+        # 곡 '좋아요'는 지금 목록을 바꾸지 않고, 이번 대화의 다음 재구성에서 그 곡을 유지하도록 조건에만 기록한다 (4.5차)
+        pin_only = (set(mr.changed_fields) <= {"prefer"} and state.spec is not None
+                    and (mr.spec.prefer_tags, mr.spec.prefer_artist_keys) == (state.spec.prefer_tags, state.spec.prefer_artist_keys))
+        like_only = (p.feedback == "like" and pin_only and state.spec is not None and "result" in cache)
+        if like_only:
+            self._commit_feedback(state, mr, rid)
+            state.spec = state.spec.model_copy(update={"prefer_track_keys": list(mr.spec.prefer_track_keys)})   # 그 곡 기록만
+            tr.log("feedback", agent=self.request.name, entry=mr.feedback_entry, reused_trace_id=cache["result"].trace_id)
+            tr.log("done", status=cache["status"], reason="feedback_only")
+            return resp(status=cache["status"], parse_source=po.source, spec=state.spec, playlist=cache["result"],
+                        validation=cache["validation"], tracks=cache["tracks"], rerun_from=Stage.EXPLAIN.name,
+                        errors=errors, notes=notes)
         if mr.rerun_from == Stage.EXPLAIN:
             expl, info = self.explainer.explain(cache["evidence"], budget, self._llm_explain(use_llm_explain))
             tr.log("explain", agent=self.explainer.name, source=expl.source, **info,
@@ -155,7 +204,7 @@ class Agent:
             tr.log("done", status=cache["status"])
             return resp(status=cache["status"], parse_source=po.source, spec=state.spec, playlist=cache["result"],
                         validation=cache["validation"], explanation=expl, tracks=cache["tracks"],
-                        rerun_from=mr.rerun_from.name, errors=errors)
+                        rerun_from=mr.rerun_from.name, errors=errors, notes=notes)
 
         # 4) CuratorAgent: 후보·랭킹·구성·검증
         cur = self.curator.run(spec, state, mr.rerun_from, b, tr, rid)
@@ -171,10 +220,36 @@ class Agent:
             else:
                 msg = {"replay": "아직 들은 기록이 없어 '다시 듣기' 플레이리스트를 만들 수 없어요. 평소 추천이나 새로운 음악 추천은 할 수 있어요."
                        }.get(spec.purpose, "요청한 목적에 맞는 후보 곡이 없어요.")
+            if spec.exclude_track_keys or spec.exclude_tags:
+                msg += " 이번 대화에서 뺀 곡·장르도 제외한 결과예요. '이전 조건 전부 취소'라고 하면 처음 조건으로 다시 골라요."
             tr.log("done", status="unmet", reason=unmet_reason, purpose=spec.purpose)
             return resp(status="unmet", parse_source=po.source, spec=spec, playlist=cur.result, validation=cur.validation,
                         errors=errors + [msg], rerun_from=mr.rerun_from.name,
-                        rejected_counts=cur.candidates.rejected_counts)
+                        rejected_counts=cur.candidates.rejected_counts, notes=notes)
+        if not cur.candidates.candidates and (spec.exclude_track_keys or spec.exclude_tags):
+            # 이번 대화에서 뺀 곡·장르 때문에 후보가 0 → 실패로 위장하지 않고 이유와 대안을 알린다 (state 는 그대로)
+            msg = ("이번 대화에서 뺀 곡·장르를 제외하니 지금 조건에 맞는 곡이 남지 않았어요. "
+                   "조건을 바꾸거나 '이전 조건 전부 취소'라고 하면 처음 조건으로 다시 골라요.")
+            tr.log("done", status="unmet", reason="session_exclusions_exhausted")
+            return resp(status="unmet", parse_source=po.source, spec=spec, playlist=cur.result, validation=cur.validation,
+                        errors=errors + [msg], rerun_from=mr.rerun_from.name,
+                        rejected_counts=cur.candidates.rejected_counts, notes=notes)
+        if not cur.candidates.candidates:
+            # 후보 0곡 (목적·세션 제외 외의 이유) → 어느 조건에서 곡이 모두 빠졌는지 진단에서 찾아 쉬운 이유로 알린다
+            msg = no_candidate_message(cur.candidates.diagnostics)
+            tr.log("done", status="unmet", reason="no_candidates", user_message=msg)
+            return resp(status="unmet", parse_source=po.source, spec=spec, playlist=cur.result, validation=cur.validation,
+                        errors=errors + [msg], rerun_from=mr.rerun_from.name,
+                        rejected_counts=cur.candidates.rejected_counts, notes=notes)
+        if not cur.result.selected_ids and cur.candidates.candidates:
+            # 후보는 있지만 길이·연속 금지 같은 조건 때문에 한 곡도 고르지 못함 → 실패로 끝내지 않고 이유를 알린다
+            mins = round(sum(c.duration_sec for c in cur.candidates.candidates) / 60)
+            msg = (f"조건에 맞는 후보가 {len(cur.candidates.candidates)}곡(약 {mins}분) 있지만 요청한 길이와 구성 조건을 "
+                   "함께 맞추지 못했어요. 길이를 줄이거나 조건을 바꿔 다시 요청해 주세요.")
+            tr.log("done", status="unmet", reason="no_track_selected")
+            return resp(status="unmet", parse_source=po.source, spec=spec, playlist=cur.result, validation=cur.validation,
+                        errors=errors + [msg], rerun_from=mr.rerun_from.name,
+                        rejected_counts=cur.candidates.rejected_counts, notes=notes)
         if not cur.validation.ok:      # 검증 통과 전에는 성공 처리하지 않는다
             tr.log("done", status="failed")
             return resp(status="failed", parse_source=po.source, spec=spec, validation=cur.validation,
@@ -208,11 +283,25 @@ class Agent:
         state.snapshots.append({"request_id": rid, "spec": spec.model_dump(), "result": result.model_dump(),
                                 "explanation": expl.model_dump(), "status": status,
                                 "tracks": [t.model_dump() for t in tracks]})
+        self._commit_feedback(state, mr, rid)
         tr.log("done", status=status, fallbacks=fallbacks, llm_calls=budget.calls)
         return resp(status=status, parse_source=po.source, spec=spec, playlist=result, validation=cur.validation,
                     explanation=expl, tracks=tracks, rerun_from=mr.rerun_from.name, errors=errors,
                     rank_summary={k: v for k, v in cur.rank_summary.items()},
-                    rejected_counts=cur.candidates.rejected_counts)
+                    rejected_counts=cur.candidates.rejected_counts, notes=notes)
+
+    @staticmethod
+    def _commit_feedback(state: SessionState, mr: MergeResult, rid: str) -> None:
+        """성공한 턴에서만 피드백 기록·취소를 반영한다 (실패·확인 질문 턴은 state 를 바꾸지 않음)."""
+        kinds = set(mr.deactivate_feedback)
+        if kinds:
+            for e in state.feedback_log:
+                scope = e.get("scope")
+                kind = "artist" if scope == "artist" else ("tag" if scope == "genre" else "track")
+                if e.get("feedback") == "dislike" and kind in kinds:
+                    e["active"] = False
+        if mr.feedback_entry is not None:
+            state.feedback_log.append({"request_id": rid, **mr.feedback_entry})
 
     def _llm_explain(self, override: bool | None) -> bool:
         return self.settings["explain"]["llm_polish"] if override is None else override

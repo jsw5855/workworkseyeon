@@ -44,6 +44,24 @@ class ParsedRequest(Strict):
     seed_artist_names: list[str] = Field(default_factory=list)
     # 장르 중심 요청에서 사용자가 말한 장르 표현(예: "재즈", "jazz"). 태그 확정은 Python(장르 사전 + 카탈로그 태그)이 한다
     genre_names: list[str] = Field(default_factory=list)
+    # ---- 에이전트 E2E 감사(4차) 공통 계약. 모두 기본값 = 기존 동작 ----
+    # 멀티턴: 이전 조건 중 기본값으로 되돌릴 항목 ("all" | "mood" | "genre" | "purpose" | "seed_artists" |
+    #   "exclude_artists" | "exclude_tags" | "exclude_tracks" | "novelty" | "duration")
+    clear_fields: list[str] = Field(default_factory=list)
+    # 지시 대상: 현재 대화의 직전 플레이리스트에서만 찾는다 ("first" | "last" | "index:N" | "current"). 곡 ID 는 받지 않는다
+    track_refs: list[str] = Field(default_factory=list)
+    # 피드백: like | dislike | replace(다른 곡으로 바꿔줘). 대상 범위: track | artist | genre | playlist
+    feedback: Literal["like", "dislike", "replace"] | None = None
+    feedback_scope: Literal["track", "artist", "genre", "playlist"] | None = None
+    # 적용 범위: session(이번 대화/오늘만) | persistent(앞으로 계속). None = 말하지 않음(→ session 으로 처리)
+    scope: Literal["session", "persistent"] | None = None
+    # 이번 요청에 섞을 아티스트, 이번 대화에서만 뺄 장르 표현
+    add_artist_names: list[str] = Field(default_factory=list)
+    exclude_genre_names: list[str] = Field(default_factory=list)
+    # 4.5차: 이번 대화에서 '더 많이 넣어 달라'는 긍정 선호 (필터가 아니라 일부를 앞쪽에 섞음). 장기 선호는 기억(remember) 경로
+    prefer_more: bool = False
+    prefer_genre_names: list[str] = Field(default_factory=list)
+    prefer_target: Literal["style", "artist", "track"] | None = None
 
 
 class SessionVersions(Strict):
@@ -72,6 +90,14 @@ class RequestSpec(Strict):
     # genre_focus: 카탈로그에 실제로 있는 태그만 (genre_names 는 화면 표시용 장르 이름)
     genre_tags: list[str] = Field(default_factory=list)
     genre_names: list[str] = Field(default_factory=list)
+    # 4차: 이번 대화에서만 적용하는 제외 (장기 기억 saved_settings.exclude_tags 와 별개). 기본 = 없음
+    exclude_track_keys: list[str] = Field(default_factory=list)
+    exclude_tags: list[str] = Field(default_factory=list)
+    # 4.5차: 이번 대화의 긍정 선호 (곡·아티스트·장르 태그를 서로 구분). 카탈로그 근거로만 확정. 기본 = 없음
+    prefer_tags: list[str] = Field(default_factory=list)
+    prefer_artist_keys: list[str] = Field(default_factory=list)
+    prefer_track_keys: list[str] = Field(default_factory=list)
+    prefer_labels: list[str] = Field(default_factory=list)       # 화면 표시용 (예: "재즈", "Velvet Hours")
 
 
 class Candidate(Strict):

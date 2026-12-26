@@ -1,6 +1,8 @@
 """TasteAgent — '내 취향 알려줘'. 프로필 벡터(태그)와 실제 청취 기록으로 취향 카드를 만든다. LLM 없음.
 
 모든 문장은 계산된 값으로만 채운다. 무드는 태그 기반 추정임을 밝힌다.
+memory(장기 기억)를 주면 사용자가 직접 말한 선호(좋아하는 장르·아티스트, 빼는 장르·아티스트)를 카드에 따로 보여 준다.
+좋아하는 것은 추천 점수에 자동 반영하지 않는다는 점도 함께 밝힌다 (hamo.agent.memory 결정). 청취 기록 기반 취향과 섞지 않는다.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ class TasteCard:
     personal_status: str = "no_profile"
     as_of: str | None = None
     text: str = ""
+    remembered: list[str] = field(default_factory=list)   # 사용자가 직접 말해 기억한 선호 (청취 기록 추정과 구분)
 
 
 def _mood_word(d: str, x: float | None, ref: float | None) -> str | None:
@@ -59,7 +62,7 @@ class TasteAgent:
             self._artist_mood = g
         return self._artist_mood
 
-    def card(self, user_id: str, as_of: str | None = None) -> TasteCard:
+    def card(self, user_id: str, as_of: str | None = None, memory: dict | None = None) -> TasteCard:
         prof = self.data.profile(user_id, as_of)
         tags = self.data.tag_space()
         fixed = self.s["personal"].get("fixed_w") if self.s["personal"].get("mode") == "fixed" else None
@@ -77,14 +80,31 @@ class TasteAgent:
         if top is not None and len(top):
             top = top.merge(arts, left_on="artist_key", right_index=True, how="left")
             for r in top.head(6).itertuples():
-                c.top_artists.append({"artist_key": r.artist_key, "name": r.artist_name if isinstance(r.artist_name, str) else r.artist_key,
+                key = str(r.artist_key)
+                shown = r.artist_name if isinstance(r.artist_name, str) else (key[3:] if key.startswith("nm:") else "알 수 없는 아티스트")
+                c.top_artists.append({"artist_key": r.artist_key, "name": shown,
                                       "n_listens": int(r.n_listens)})
             for d in DIMS:
                 x = top[[d, "n_listens"]].dropna()
                 c.mood[d] = None if x.empty else round(float(np.average(x[d], weights=np.log1p(x["n_listens"]))), 3)
         c.catalog_mood_median = {d: round(float(arts[d].median()), 3) if arts[d].notna().any() else None for d in DIMS}
+        c.remembered = self._remembered(memory or {})
         c.text = self._text(c)
+        if c.remembered:
+            c.text += " " + " ".join(c.remembered)
         return c
+
+    @staticmethod
+    def _remembered(mem: dict) -> list[str]:
+        out = []
+        if mem.get("like_genres") or mem.get("like_artist_names"):
+            liked = list(mem.get("like_genres", [])) + list(mem.get("like_artist_names", []))
+            out.append(f"직접 좋아한다고 알려 주신 것: {', '.join(liked)} (추천 점수에 자동으로 넣지는 않아요. "
+                       f"'{liked[0]} 위주로'라고 요청하면 반영돼요).")
+        if mem.get("exclude_genres") or mem.get("exclude_artist_names"):
+            out.append("앞으로 빼기로 한 것: " + ", ".join(list(mem.get("exclude_genres", [])) + list(mem.get("exclude_artist_names", [])))
+                       + " (추천에서 제외 중).")
+        return out
 
     @staticmethod
     def _text(c: TasteCard) -> str:

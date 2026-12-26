@@ -41,6 +41,7 @@ def load_agent_settings(default_path: str | Path | None = None, agent_path: str 
                                  "explain", "context_moods", "mood_words")},
         "agents": agent.get("agents", {}),
         "purposes": agent.get("purposes", {}),
+        "preferences": agent.get("preferences", {}),
         "genres": _load_genres(agent.get("genre_aliases_file")),
         "assistant": agent.get("assistant", {}),
     }

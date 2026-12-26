@@ -86,6 +86,15 @@ purposes:
   artist_focus: {exclude_known_artists: false, only_known_tracks: false, novelty: null, max_per_artist: 4,
                  seed_share: 0.6, similar_artists: 30, exempt_seed_diversity: true, novelty_default: "off"}
 
+# 4.5차: 긍정 선호 반영 (PROPOSED, 강도는 최적화하지 않은 고정 가안 — 정확도 최적화는 별도 실험)
+# 점수 R(P·S·w)은 바꾸지 않는다. ① 후보 풀 상한에서 직접 좋아한다고 한 아티스트 곡만 잘리지 않게 우선순위를 올리고(장르는 풀을 바꾸지 않음)
+# ② 상위 목록에서 앞 p곡 중 round(share·p) 곡을 선호 곡으로 채운다(각 묶음 안은 R 순서, 곡을 빼거나 만들지 않음).
+# 명시적 현재 요청(장르·아티스트 중심·다시 듣기)과 제외 조건이 먼저다. 장기 선호는 apply_persistent_to 목적에만.
+preferences:
+  session_share: 0.5          # "이번에는 재즈를 더 많이" 처럼 이번 대화에서 직접 말한 선호
+  persistent_share: 0.3       # "나는 재즈를 좋아해" / "앞으로 재즈 많이" 처럼 저장한 장기 선호
+  apply_persistent_to: [everyday, discovery]
+
 # 장르 표현 사전 (한글·영문 → MusicBrainz 태그). 카탈로그에 실제로 있는 태그만 쓴다 (hamo.recommend.genre)
 genre_aliases_file: configs/genre_aliases.yaml
 
@@ -100,13 +109,20 @@ context_moods:
   commute: {keywords: ["퇴근", "출근", "통근", "commute"], mood: {energy: 0.45}}
   focus:   {keywords: ["집중", "공부", "작업", "focus", "study"], mood: {valence: 0.5, energy: 0.25, acousticness: 0.6}}
   running: {keywords: ["러닝", "달리기", "조깅", "운동", "running", "workout"], mood: {valence: 0.65, energy: 0.85}}
-  sleep:   {keywords: ["잠", "수면", "자기 전", "sleep"], mood: {energy: 0.15, acousticness: 0.8}}
+  sleep:   {keywords: ["잠들", "잘 때", "잠자", "수면", "자기 전", "sleep"], mood: {energy: 0.15, acousticness: 0.8}}   # '잠깐' 오탐 방지
   party:   {keywords: ["파티", "party", "신나는"], mood: {valence: 0.8, energy: 0.85}}
+  # 4차: 제안 버튼(점심 산책·요리하면서·새벽 감성)이 길이만 반영되던 문제 → 상황 무드 추가 (태그 기반 추정, PROPOSED)
+  walk:    {keywords: ["산책", "walk"], mood: {valence: 0.6, energy: 0.45}}
+  cooking: {keywords: ["요리", "cooking"], mood: {valence: 0.65, energy: 0.5}}
+  dawn:    {keywords: ["새벽"], mood: {energy: 0.25, acousticness: 0.6}}
 mood_words:
   bright:  {keywords: ["밝게", "밝은", "경쾌"], dim: valence, value: 0.75, relative: 0.2}
-  dark:    {keywords: ["어둡게", "우울", "슬픈"], dim: valence, value: 0.25, relative: -0.2}
+  dark:    {keywords: ["어둡게", "어두", "우울", "슬픈"], dim: valence, value: 0.25, relative: -0.2}
   calm:    {keywords: ["차분", "잔잔", "조용"], dim: energy, value: 0.25, relative: -0.2}
-  energetic: {keywords: ["에너지", "신나게", "강렬"], dim: energy, value: 0.8, relative: 0.2}
+  energetic: {keywords: ["에너지", "신나게", "신나", "강렬"], dim: energy, value: 0.8, relative: 0.2}
+  # 4차: '어쿠스틱으로 차분하게', '출근길 30분, 가볍게' 제안 버튼의 말이 무시되던 문제
+  acoustic: {keywords: ["어쿠스틱"], dim: acousticness, value: 0.8, relative: 0.2}
+  light:   {keywords: ["가볍게", "가벼운"], dim: energy, value: 0.4, relative: -0.1}
 
 # ---------------------------------------------------------------- 역할별 에이전트 (v0.2)
 # 모델은 역할마다 바꿀 수 있다. 비우면 llm.default_model. effort 는 역할별로 낮게 시작한다.

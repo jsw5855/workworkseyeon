@@ -73,16 +73,39 @@ def build_evidence(result: PlaylistResult, ranked: RankedCandidates, spec: Reque
     }
 
 
+def safe_context(context: str | None) -> str | None:
+    """상황 문구는 사용자 말에서(LLM 해석 경유) 오므로 데이터로만 쓴다: 곡/아티스트 ID 모양 토큰·태그 기호·줄바꿈을 지운다.
+
+    템플릿은 다듬기 검사의 '허용 기준' 이기도 해서, 여기에 ID 가 들어가면 다듬은 문장의 ID 도 통과해 버린다.
+    """
+    if not context:
+        return None
+    c = KEY_RE.sub("", str(context))
+    c = re.sub(r"[<>{}\[\]`\s]", " ", c)
+    c = re.sub(r"\s+", " ", c).strip()[:100]
+    return c or None
+
+
+_FIELD_KO = {"duration_min": "길이", "novelty": "새 곡 비율", "mood(필터 미적용)": "분위기"}
+
+
+def _field_ko(f: str) -> str:
+    """기본값 필드 이름을 사용자 문장으로 (내부 필드명 노출 금지)."""
+    if f.startswith("purpose"):
+        return "추천 목적"
+    return _FIELD_KO.get(f, f)
+
+
 def template_text(ev: dict) -> str:
     lines = []
-    head = f"{ev['context']} 요청" if ev["context"] else "요청"
+    ctx = safe_context(ev["context"])
+    head = f"{ctx} 요청" if ctx else "요청"
     lines.append(f"{head}: 목표 {ev['duration_target_min']}분 → 실제 {ev['duration_actual_min']}분, {ev['n_tracks']}곡.")
     lines.extend(ev.get("purpose_notes") or [])
     if ev["defaulted_fields"]:
-        lines.append(f"따로 말하지 않은 조건({', '.join(ev['defaulted_fields'])})은 기본값을 썼습니다.")
+        lines.append(f"따로 말하지 않은 조건({', '.join(_field_ko(f) for f in ev['defaulted_fields'])})은 기본값을 썼습니다.")
     if ev["personal_status"] == "ok":
-        lines.append(f"개인 취향 반영 비중 w={ev['w_user']} (청취 기록 {ev['n_user']} artist-day 기준). "
-                     "w 는 점수 결합 비중이지 곡 구성 비율이 아닙니다.")
+        lines.append("내 청취 기록으로 만든 취향을 반영하고, 처음 들은 사람들이 계속 듣는지(지속 청취 근거)도 함께 봤어요.")
     else:
         lines.append("개인 취향 프로필을 쓸 수 없어 전체 청취자 기반 점수로만 골랐습니다(폴백).")
     if ev["novelty_actual_pct"] is None:
@@ -116,20 +139,86 @@ def template_text(ev: dict) -> str:
     return "\n".join(lines)
 
 
+_KO_NUM_RE = re.compile(r"(?<![가-힣])(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|스물|서른|마흔|쉰)\s*(?:곡|분(?!위기|석|야)|명|시간|개)")
+_LATIN_RE = re.compile(r"[A-Za-z][A-Za-z'&.-]*")
+_TRACK_LINE_RE = re.compile(r"^\s*\d+\.\s*(.+?)\s+—\s+(.+?):", re.MULTILINE)
+# 템플릿에 없는데 다듬은 문장에 나오면 근거 없는 주장으로 보는 표현 (패턴, 이유).
+# 템플릿에 같은 패턴이 이미 있으면 허용한다 (예: 개인 취향을 실제로 쓴 경우의 '취향 반영').
+_UNGROUNDED_CLAIMS: list[tuple[str, str]] = [
+    # 음향 신호는 쓰지 않는다: 무드는 태그 기반 추정, 템포·BPM 데이터 없음
+    (r"음향\s*(?:분석|특성|데이터)|오디오\s*(?:분석|특성)|소리\s*분석|사운드\s*분석|파형|스펙트럼|주파수"
+     r"|BPM|bpm|템포|박자|비트\s*수|음색", "음향 분석·템포 등 없는 데이터 주장"),
+    # 개인 취향: 템플릿이 '취향 반영' 을 말하지 않았으면 (P 없음·폴백) 취향을 썼다고 하면 안 됨
+    (r"취향(?:을|에|이)?\s*(?:반영|맞춰|맞춘|맞게|기반|분석|대로)|맞춤\s*(?:추천|선곡|플레이리스트)|좋아하실",
+     "쓰지 않은 개인 취향 반영 주장"),
+    # 기억 저장은 MemoryAgent 만 하고 설명문은 하지 않는다
+    (r"기억(?:했|해\s*둘|해\s*둔|할게|하겠)|저장(?:했|해\s*둘|해\s*둔|할게|하겠)|다음(?:에도|부터)", "하지 않은 기억 저장 주장"),
+    # 지속률: 템플릿에 측정 문구가 있을 때만. 대체 점수·미관측을 측정값처럼 말하지 않는다
+    (r"계속\s*듣는\s*비율|지속\s*(?:청취)?\s*률|재청취율|측정(?:된|한|값|했)", "측정되지 않은 지속률 주장"),
+    (r"평균보다\s*높", "근거 없는 '평균보다 높음' 주장"),
+    (r"평균보다\s*낮", "근거 없는 '평균보다 낮음' 주장"),
+    (r"좋아할\s*가능성|가능성이\s*높|확실히\s*좋아|보장", "점수를 가능성·보장으로 표현"),
+]
+# 템플릿에 있으면 다듬은 문장에도 남아야 하는 근거 한계 고지 (REQUIRED_NOTICES 에 더해)
+GROUNDING_NOTICES = ("근거 적음", "근거 없음", "기록이 없어", "태그 정보가 없어", "기본값")
+
+
+_MEASURED_RE = r"비율|평균보다|평균 수준|지속률|측정"
+
+
+def _track_lines(text: str) -> dict[tuple[str, str], str]:
+    out = {}
+    for line in text.splitlines():
+        m = _TRACK_LINE_RE.match(line)
+        if m:
+            out[(m.group(1).strip(), m.group(2).strip())] = line
+    return out
+
+
 def check_polished(template: str, polished: str) -> list[str]:
+    """다듬은 문장이 템플릿(=근거 필드) 밖의 사실을 더하지 않았는지 본다. 문제가 하나라도 있으면 템플릿을 쓴다.
+
+    한계: 템플릿에 없는 한글 곡·아티스트 이름(목록 형식 밖)과 숫자 바꿔치기(30↔29)는 완전히 잡지 못한다 — 그래서
+    거부 기준은 보수적으로 두고, 거부되면 템플릿(항상 근거 일치)을 그대로 보여 준다.
+    """
     problems = []
+    p = polished.strip()
+    if not p:
+        return ["빈 응답"]
     allowed = set(NUM_RE.findall(template))
     extra = sorted(set(NUM_RE.findall(polished)) - allowed)
     if extra:
         problems.append(f"템플릿에 없는 숫자: {extra}")
+    ko_nums = sorted(set(m.group(0) for m in _KO_NUM_RE.finditer(polished)) - set(_KO_NUM_RE.findall(template)))
+    if ko_nums:
+        problems.append(f"템플릿에 없는 한글 수량: {ko_nums}")
     keys = sorted(set(KEY_RE.findall(polished)) - set(KEY_RE.findall(template)))
     if keys:
         problems.append(f"템플릿에 없는 ID: {keys}")
-    for n in REQUIRED_NOTICES:
+    for n in REQUIRED_NOTICES + GROUNDING_NOTICES:
         if n in template and n not in polished:
             problems.append(f"고지 문구 누락: {n}")
     if "확률" in polished.replace("확률이 아니라", ""):
         problems.append("점수를 확률로 표현")
+    # 곡 목록 줄 ("N. 제목 — 아티스트:") 은 템플릿에 있는 (제목, 아티스트) 쌍만
+    tmpl_pairs = {(a.strip(), b.strip()) for a, b in _TRACK_LINE_RE.findall(template)}
+    new_pairs = [f"{a} — {b}" for a, b in _TRACK_LINE_RE.findall(polished) if (a.strip(), b.strip()) not in tmpl_pairs]
+    if new_pairs:
+        problems.append(f"템플릿에 없는 곡: {new_pairs[:3]}")
+    # 곡별 지속률: 템플릿의 그 곡 줄에 측정 문구가 없으면(대체 점수·미관측) 다듬은 그 곡 줄에도 없어야 한다
+    t_lines, p_lines = _track_lines(template), _track_lines(polished)
+    for pair, pl in p_lines.items():
+        tl = t_lines.get(pair)
+        if tl is not None and re.search(_MEASURED_RE, pl) and not re.search(_MEASURED_RE, tl):
+            problems.append(f"측정값 아닌 지속 근거를 측정처럼 표현: {pair[0]}")
+    # 영문 이름(곡·아티스트·태그)은 템플릿에 있는 단어만. 새 영문 단어 = 지어낸 이름일 수 있음
+    tmpl_latin = {w.lower() for w in _LATIN_RE.findall(template)}
+    new_latin = sorted({w for w in _LATIN_RE.findall(polished) if w.lower() not in tmpl_latin and len(w) >= 2})
+    if new_latin:
+        problems.append(f"템플릿에 없는 영문 이름/단어: {new_latin[:5]}")
+    for pat, why in _UNGROUNDED_CLAIMS:
+        if re.search(pat, polished) and not re.search(pat, template):
+            problems.append(why)
     if len(polished) > 3 * len(template) + 200:
         problems.append("길이 과다")
     return problems

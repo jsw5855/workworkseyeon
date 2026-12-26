@@ -130,6 +130,14 @@ class ParquetDataSource:
         self._known: pd.DataFrame | None | bool = False
         self.data_version = f"{data_cfg['dataset']}:unloaded"
 
+    @staticmethod
+    def _read(path, **kw) -> pd.DataFrame:
+        """parquet 읽기. 파일이 손상됐으면 DataContractError (경로는 예외에만, 화면 문구는 호출자가 일반 문장으로)."""
+        try:
+            return pd.read_parquet(path, **kw)
+        except (OSError, ValueError) as e:            # pyarrow ArrowInvalid 는 ValueError 의 하위 클래스
+            raise DataContractError(f"{Path(path).name} 읽기 실패: {type(e).__name__}") from e
+
     def _path(self, key: str) -> Path:
         return self.dir / self.cfg[key]
 
@@ -141,7 +149,7 @@ class ParquetDataSource:
 
     def catalog(self) -> pd.DataFrame:
         if self._catalog is None:
-            df = pd.read_parquet(self._require("catalog_file", "W3 catalog"))
+            df = self._read(self._require("catalog_file", "W3 catalog"))
             missing = [c for c in CONTRACTS["catalog"].required if c not in df.columns]
             if missing:
                 raise DataContractError(f"catalog 필수 열 누락: {missing}")
@@ -154,7 +162,7 @@ class ParquetDataSource:
 
     def artist_prior(self) -> pd.DataFrame:
         if self._prior is None:
-            df = pd.read_parquet(self._require("prior_file", "W2 artist_prior"))
+            df = self._read(self._require("prior_file", "W2 artist_prior"))
             prefix = self.cfg["prior_version_prefix"]
             df = df[df["version"].astype(str).str.startswith(prefix)]
             if df.empty:
@@ -181,8 +189,8 @@ class ParquetDataSource:
             if not (vec_p.exists() and vocab_p.exists()):
                 self._tags = None          # P 전부 null → 전체 기반 폴백 (오케스트레이터가 표시)
             else:
-                vocab = list(pd.read_parquet(vocab_p, columns=["tag"])["tag"])
-                df = pd.read_parquet(vec_p)
+                vocab = list(self._read(vocab_p, columns=["tag"])["tag"])
+                df = self._read(vec_p)
                 missing = {"artist_key", "tag", "weight", "version"} - set(df.columns)
                 if missing:
                     raise DataContractError(f"{vec_p.name} 필수 열 누락: {sorted(missing)}")
@@ -204,7 +212,7 @@ class ParquetDataSource:
             p = self._path("profiles_file")
             pv = self.cfg.get("profile_version")
             filters = [("profile_version", "==", pv)] if pv else None
-            self._profiles = pd.read_parquet(p, filters=filters) if p.exists() else None
+            self._profiles = self._read(p, filters=filters) if p.exists() else None
             if self._profiles is not None:
                 rep = validate_frame(self._profiles, "profiles")
                 if not rep.ok:
@@ -216,7 +224,7 @@ class ParquetDataSource:
         p = self._path("known_items_file")
         if not p.exists():
             return None
-        return pd.read_parquet(p, columns=["user_id", "artist_key", "track_key", "n_listens", "last_day"],
+        return self._read(p, columns=["user_id", "artist_key", "track_key", "n_listens", "last_day"],
                                filters=[("user_id", "==", user_id)])
 
     def listening_summary(self, user_id: str, top: int = 10) -> pd.DataFrame | None:

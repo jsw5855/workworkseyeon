@@ -203,6 +203,10 @@ def search_candidates(spec: RequestSpec, catalog: pd.DataFrame, cand_cfg: dict,
     df = reject(df["duration_sec"].isna() | (df["duration_sec"] <= 0), "duration_missing", df,
                 "길이 결측 또는 0 이하 (길이 불일치 곡은 카탈로그 단계에서 결측 처리)")
     df = reject(df["artist_key"].isin(spec.exclude_artist_keys), "excluded_artist", df, "사용자 명시 제외 아티스트")
+    if spec.exclude_track_keys:     # 4차: 이번 대화에서 빼 달라고 한 곡 ("이 노래 말고")
+        df = reject(df["track_key"].isin(set(spec.exclude_track_keys)), "excluded_track", df, "사용자 명시 제외 곡(이번 대화)")
+    else:
+        record("excluded_track", df, df, "제외 곡 없음", applied=False)
     if exclude_tags:
         bad = set(exclude_tags)
         has_bad = df["tags"].map(lambda t: t is not None and not isinstance(t, float) and bool(bad & set(t)))
