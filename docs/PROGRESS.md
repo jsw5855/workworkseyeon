@@ -18,6 +18,7 @@
 - ListenBrainz는 user_id 앞쪽(일찍 가입한 사용자) 표본이라 편향이 있음.
 - 데이터 파일(parquet)은 git에 없음 → 팀 드라이브로 공유. 받는 법과 열 설명은 [DATA_GUIDE.md](DATA_GUIDE.md).
 - 가중치(w)·결합식 실험만 할 팀원은 **W4 가중치 실험 키트**(약 22MB, 원본 청취 기록 없음)를 드라이브에서 받으면 된다. 만드는 법 `scripts/build_w4_kit.py`, 설명 [share/w4_kit/README.md](../share/w4_kit/README.md).
+- 팀원 추가 요청(`DATA_REQUEST_V2.md` V1~V5)용 **키트 v2 추가 파일**(약 350MB: 태그 없는 후보 포함 240,013개, 사용자 커버리지, 최근 취향 P, 후보 밖 정답 수, W2 평가판 prior·valid 정답)도 드라이브로 공유한다. 만드는 법 `scripts/build_w4_kit_v2.py`, 설명 [share/w4_kit_v2/README.md](../share/w4_kit_v2/README.md).
 
 ## 2. 단계별 결과
 
