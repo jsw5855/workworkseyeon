@@ -39,10 +39,19 @@ personal:
   mode: fixed
   fixed_w: 0.5
   k: 257                 # 가변 모드일 때 후보 중 valid 최고 (n 분포 25% 분위수)
+  # 3차: mode: confidence 일 때만 사용 (검증 데이터 없음 → 기본 비활성). source: n | coverage | n_x_coverage
+  confidence: {source: n_x_coverage, k: 257, coverage_floor: 0.0, w_max: 0.5}
   status: PROPOSED
 
 ranking:
   normalization: percentile_rank     # raw | percentile_rank (default.yaml ranking.normalization 의 비교 후보 중 하나)
+  # 3.5차: F(cap_share)를 **잠정 서비스 보호 정책**으로 기본 적용 — 태그 없는 곡이 후보 비율보다 과하게 위로 몰리는 것을
+  # 막는 구조 보호이며, 실데이터 정확도 개선은 검증되지 않았다(키트 v2 대기). 기존 = s_only
+  missing_p_policy: cap_share        # cap_share(F) | s_only(A, 기존) | neutral(B) | rescale(C) | interleave(D) | impute(E)
+  # 3.5차: 같은 점수 곡의 결정적 동점 처리를 기본 활성 (같은 R 안에서만 곡 청취자 수 순 → track_key). 기존 = track_key(해시)
+  tie_break: popularity              # popularity | track_key
+  normalization_unit: track          # track(기존) | artist (아티스트 단위 백분위)
+  unobserved_S_policy: mu            # mu(기존, 전체 평균) | pop_substitute (인기 백분위로 대체, 측정값 아님 표시)
 
 candidates:
   # 곡 식별 자체가 불명확한 match_status 만 제외한다. W3 catalog 의 match_status(mbid, mbid_not_found, name_unique,
@@ -53,10 +62,32 @@ candidates:
   mood_relax_steps: [0.75, 0.65]   # 후보 부족 시 순서대로 완화하고 relaxations 에 기록
   pool_factor: 1.5                 # 후보 총 길이 >= 목표 길이 * pool_factor 이면 충분
   max_pool: 4000                   # 속도용 후보 풀 상한 (절반 청취자 수 순, 절반 개인 취향 P 순). 자른 수는 rejected_counts.pool_cap
+  # 3.5차: 구조 결함 수정이라 기본 활성 (프로필 없는 사용자 풀이 max_pool 의 절반만 남던 문제). 기존 = legacy
+  pool_policy: fill                # fill | legacy (legacy = 기존 동작, 비교용)
+  unobserved_reserve: 0.0          # 0~1. 풀 상한 시 지속률 미관측(S 없음) 곡에 남겨 둘 비율 (0 = 기존)
 
 playlist:
   novelty_tolerance: 0.15          # novelty 는 soft 제약. |actual - target| <= 이 값이면 통과
   max_per_artist: 2                # 다양성: 한 플레이리스트에 아티스트당 최대 곡 수 (팀 정책 가안)
+  missing_cap: null                # 3차 옵션: 플레이리스트의 P 결측(태그 없음) 곡 최대 비율. null = 제한 없음(기존)
+
+# 3차: 추천 목적별 정책. everyday 가 기존 동작과 같다. 목적은 요청 해석에서 정하며, 말하지 않으면 everyday.
+# max_per_artist: null 이면 playlist.max_per_artist 사용. novelty: null 이면 요청/기본값 사용.
+# 조건 우선순위 (curator 가 적용): ① 사용자가 명시한 조건(제외·길이·신규 비율·목적·중심 아티스트·장르)
+#   ② 필수 데이터 유효성(길이 있음·매칭 명확·중복 없음, 완화 안 함) ③ 곡 길이·전체 재생 시간 ④ 요청 목적별 목표
+#   ⑤ 일반 다양성·신규성 기본값(아티스트당 곡 수, 같은 아티스트 연속 금지, 기본 신규 비율, 결측 노출 상한).
+# exempt_seed_diversity: true 면 중심 아티스트 곡에 ⑤의 아티스트당 곡 수·연속 금지를 적용하지 않는다(사용자 명시 요청이 우선).
+# novelty_default: off 면 사용자가 신규 비율을 말하지 않았을 때 기본 신규 비율을 좇지 않는다.
+purposes:
+  everyday:     {exclude_known_artists: false, only_known_tracks: false, novelty: null, max_per_artist: null}
+  genre_focus:  {exclude_known_artists: false, only_known_tracks: false, novelty: null, max_per_artist: null}
+  discovery:    {exclude_known_artists: true,  only_known_tracks: false, novelty: 1.0,  max_per_artist: 1}
+  replay:       {exclude_known_artists: false, only_known_tracks: true,  novelty: 0.0,  max_per_artist: 2}
+  artist_focus: {exclude_known_artists: false, only_known_tracks: false, novelty: null, max_per_artist: 4,
+                 seed_share: 0.6, similar_artists: 30, exempt_seed_diversity: true, novelty_default: "off"}
+
+# 장르 표현 사전 (한글·영문 → MusicBrainz 태그). 카탈로그에 실제로 있는 태그만 쓴다 (hamo.recommend.genre)
+genre_aliases_file: configs/genre_aliases.yaml
 
 explain:
   max_tracks_listed: 5

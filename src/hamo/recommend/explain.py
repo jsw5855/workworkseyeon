@@ -26,7 +26,10 @@ SYSTEM_POLISH = (
 )
 
 
-def _rel_sustain(S: float, mu: float, support: dict, min_support: int) -> str:
+def _rel_sustain(S: float, mu: float, support: dict, min_support: int, S_source: str | None = None) -> str:
+    if S_source == "substitute":
+        # 대체 점수(곡 인기 순위)는 측정된 지속률이 아니므로 비율·평균 대비 표현을 쓰지 않는다
+        return "계속 듣는 사람이 얼마나 되는지 알 수 있는 기록이 없어, 많이 듣는 곡인지와 취향을 보고 골랐음"
     if support["status"] == "unobserved":
         return "지속 청취 근거 없음(전체 평균으로 계산)"
     rel = "전체 평균보다 높은 편" if S > mu * 1.15 else "전체 평균보다 낮은 편" if S < mu * 0.85 else "전체 평균 수준"
@@ -40,12 +43,19 @@ def build_evidence(result: PlaylistResult, ranked: RankedCandidates, spec: Reque
     by_id = {x.track_key: x for x in ranked.items}
     cat = catalog.drop_duplicates("track_key", keep=False).set_index("track_key")
     tracks = []
+    want_genre = {g.lower() for g in getattr(spec, "genre_tags", [])}
     for tid in result.selected_ids[:max_tracks]:
         rc = by_id[tid]
+        ttags = cat.loc[tid, "tags"] if "tags" in cat.columns else None
+        ttags = [] if ttags is None or isinstance(ttags, float) else [str(x) for x in ttags]
         tracks.append({
             "title": str(cat.loc[tid, "title"]), "artist": str(cat.loc[tid, "artist_name"]),
-            "sustain": _rel_sustain(rc.S_raw, global_mu, rc.prior_support, min_support),
+            "sustain": _rel_sustain(rc.S_raw, global_mu, rc.prior_support, min_support, rc.S_source),
             "tag_overlap": rc.tag_overlap, "personal_used": rc.P_raw is not None, "is_new_track": rc.is_new_track,
+            # 프로필은 있는데 이 곡(아티스트)의 태그가 없거나 손상돼 취향 비교를 못 한 경우
+            "taste_unavailable": "tag" in rc.missing or "P_nonfinite" in rc.missing.get("corrupt", ""),
+            "S_source": rc.S_source,
+            "genre_match": [x for x in ttags if x.lower() in want_genre][:3],
         })
     return {
         "context": spec.context, "status": result.status.value,
@@ -57,6 +67,9 @@ def build_evidence(result: PlaylistResult, ranked: RankedCandidates, spec: Reque
         "failed_constraints": [c.name for c in result.constraints if not c.passed],
         "relaxations": result.relaxations, "fallbacks": fallbacks, "tracks": tracks,
         "n_listed": len(tracks), "defaulted_fields": spec.defaulted_fields,
+        "purpose": getattr(spec, "purpose", "everyday"), "genre_names": list(getattr(spec, "genre_names", [])),
+        # 목적 때문에 기본 신규 비율을 적용하지 않은 경우 (playlist 의 novelty 제약 target 이 문자열)
+        "novelty_off": any(c.name.startswith("novelty") and isinstance(c.target, str) for c in result.constraints),
     }
 
 
@@ -64,6 +77,7 @@ def template_text(ev: dict) -> str:
     lines = []
     head = f"{ev['context']} 요청" if ev["context"] else "요청"
     lines.append(f"{head}: 목표 {ev['duration_target_min']}분 → 실제 {ev['duration_actual_min']}분, {ev['n_tracks']}곡.")
+    lines.extend(ev.get("purpose_notes") or [])
     if ev["defaulted_fields"]:
         lines.append(f"따로 말하지 않은 조건({', '.join(ev['defaulted_fields'])})은 기본값을 썼습니다.")
     if ev["personal_status"] == "ok":
@@ -73,6 +87,8 @@ def template_text(ev: dict) -> str:
         lines.append("개인 취향 프로필을 쓸 수 없어 전체 청취자 기반 점수로만 골랐습니다(폴백).")
     if ev["novelty_actual_pct"] is None:
         lines.append(f"청취 이력이 없어 새 곡 여부를 판정할 수 없습니다({ev['novelty_unknown']}곡).")
+    elif ev.get("novelty_off"):
+        lines.append(f"새 곡 비율: 실제 {ev['novelty_actual_pct']}% (요청 목적에 맞춰 따로 맞추지 않았어요).")
     else:
         unk = f", 판정할 수 없는 곡 {ev['novelty_unknown']}개" if ev["novelty_unknown"] else ""
         lines.append(f"새 곡 비율: 목표 {ev['novelty_target_pct']}% / 실제 {ev['novelty_actual_pct']}%{unk}.")
@@ -85,6 +101,14 @@ def template_text(ev: dict) -> str:
         parts = [t["sustain"]]
         if t["tag_overlap"]:
             parts.append(f"내 취향 태그({', '.join(t['tag_overlap'])})와 겹침")
+        if t.get("taste_unavailable"):
+            parts.append("이 곡은 태그 정보가 없어 내 취향과 비교하지 못했음")
+        if t.get("genre_match"):
+            parts.append(f"요청 장르 태그({', '.join(t['genre_match'])})")
+        if t.get("is_new_track") is True:
+            parts.append("처음 듣는 곡")
+        elif t.get("is_new_track") is False:
+            parts.append("들어 본 곡")
         lines.append(f"{i}. {t['title']} — {t['artist']}: {'; '.join(parts)}.")
     if ev["n_tracks"] > ev["n_listed"]:
         lines.append(f"(나머지 {ev['n_tracks'] - ev['n_listed']}곡 생략)")

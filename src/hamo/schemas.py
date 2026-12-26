@@ -39,6 +39,11 @@ class ParsedRequest(Strict):
     explicitly_set_fields: list[str] = Field(default_factory=list)
     requires_clarification: bool = False
     clarification_question: str | None = None
+    # 3차: 추천 목적 (None = 말하지 않음 → everyday). seed_artist_names 는 artist_focus 의 중심 아티스트 이름
+    purpose: Literal["everyday", "discovery", "replay", "artist_focus", "genre_focus"] | None = None
+    seed_artist_names: list[str] = Field(default_factory=list)
+    # 장르 중심 요청에서 사용자가 말한 장르 표현(예: "재즈", "jazz"). 태그 확정은 Python(장르 사전 + 카탈로그 태그)이 한다
+    genre_names: list[str] = Field(default_factory=list)
 
 
 class SessionVersions(Strict):
@@ -61,6 +66,12 @@ class RequestSpec(Strict):
     exclude_artist_keys: list[str]
     defaulted_fields: list[str]       # 기본값이 쓰인 필드 (UI에 표시)
     versions: SessionVersions
+    # 3차: 추천 목적. everyday 가 기존 동작과 같다. seed_artist_keys 는 artist_focus 의 중심 아티스트
+    purpose: Literal["everyday", "discovery", "replay", "artist_focus", "genre_focus"] = "everyday"
+    seed_artist_keys: list[str] = Field(default_factory=list)
+    # genre_focus: 카탈로그에 실제로 있는 태그만 (genre_names 는 화면 표시용 장르 이름)
+    genre_tags: list[str] = Field(default_factory=list)
+    genre_names: list[str] = Field(default_factory=list)
 
 
 class Candidate(Strict):
@@ -68,6 +79,8 @@ class Candidate(Strict):
     artist_key: str
     duration_sec: int
     M_raw: float | None
+    # 3차: 후보가 들어온 경로 (예: popularity, taste, fill, unobserved_reserve, seed_artist). None = 기존 경로/미기록
+    source: str | None = None
 
 
 class CandidateSet(Strict):
@@ -75,6 +88,8 @@ class CandidateSet(Strict):
     candidates: list[Candidate]
     rejected_counts: dict[str, int] = Field(default_factory=dict)
     relaxations: list[str] = Field(default_factory=list)
+    # 3차: 단계별 후보 수 추적 {"stages": [{"stage", "before", "after", "removed", "reason"}], "policy": ..., ...}
+    diagnostics: dict = Field(default_factory=dict)
 
 
 class RankedCandidate(Strict):
@@ -92,6 +107,10 @@ class RankedCandidate(Strict):
     is_new_track: bool | None = None
     is_new_artist: bool | None = None
     reason: str | None = None
+    # 3차: 결측 상태를 서로 다른 키로 보존 (profile / tag / S / mood / corrupt). 값은 상태 문자열
+    missing: dict = Field(default_factory=dict)
+    # 3차: S 값의 출처. observed = 실제 관측 S_a, prior_mu = 근거 없음 → 전체 평균, substitute = 대체 신호(측정값 아님)
+    S_source: Literal["observed", "prior_mu", "substitute"] | None = None
 
 
 class RankedCandidates(Strict):

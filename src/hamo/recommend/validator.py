@@ -16,7 +16,8 @@ from hamo.schemas import ConstraintCheck, PlaylistResult, RequestSpec, Status, V
 
 
 def validate_playlist(result: PlaylistResult, spec: RequestSpec, catalog: pd.DataFrame,
-                      tolerance_sec: int) -> ValidationReport:
+                      tolerance_sec: int, allow_consecutive: set[str] | None = None) -> ValidationReport:
+    """allow_consecutive: 사용자가 명시한 중심 아티스트(artist_focus) — 같은 아티스트 연속을 위반으로 세지 않는다."""
     errors: list[str] = []
     counts = catalog["track_key"].value_counts()
     ids = result.selected_ids
@@ -35,7 +36,8 @@ def validate_playlist(result: PlaylistResult, spec: RequestSpec, catalog: pd.Dat
     dup = len(ids) - len(set(ids))
     if dup:
         errors.append(f"중복 곡 {dup}개")
-    consec = sum(a == b for a, b in zip(artists, artists[1:]))
+    ok_rep = set(allow_consecutive or ())
+    consec = sum(a == b and a not in ok_rep for a, b in zip(artists, artists[1:]))
     if consec:
         errors.append(f"동일 아티스트 연속 {consec}회")
     excluded = sorted(set(artists) & set(spec.exclude_artist_keys))

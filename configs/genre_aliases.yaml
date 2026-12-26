@@ -1,0 +1,53 @@
+# 장르 표현 사전 (PROPOSED). 사용자 표현(한글·영문) → MusicBrainz 장르 태그.
+# 규칙: 여기 적힌 태그 중 **카탈로그에 실제로 있는 태그만** 쓴다(hamo.recommend.genre). 없는 장르를 만들지 않는다.
+# family: true 면 그 태그를 단어로 포함하는 하위 태그도 포함 (예: jazz → vocal jazz, smooth jazz). 목록이면 그 태그만 확장.
+# exclude: 확장으로 잘못 묶이는 태그 제외. 곡 장르가 아니라 아티스트 태그 기준.
+# 뜻이 둘인 표현(예: "펑크" = funk/punk)은 넣지 않는다.
+version: genre_aliases_v1
+genres:
+  - {key: jazz, label: 재즈, aliases: [재즈, jazz], tags: [jazz], family: true}
+  - {key: rock, label: 록, aliases: [록, 락, rock, 록음악], tags: [rock], family: true}
+  - {key: pop, label: 팝, aliases: [팝, pop, 팝송, 팝 음악], tags: [pop], family: false}
+  - {key: k-pop, label: 케이팝, aliases: [케이팝, k-pop, kpop, k팝, K팝, 아이돌 음악], tags: [k-pop], family: true}
+  - {key: j-pop, label: 제이팝, aliases: [제이팝, j-pop, jpop, j팝, J팝], tags: [j-pop], family: true}
+  - {key: hip hop, label: 힙합, aliases: [힙합, hip hop, hiphop, hip-hop, 랩, rap], tags: [hip hop, rap], family: true}
+  - {key: r&b, label: 알앤비, aliases: [알앤비, 알엔비, r&b, rnb, 알앤비 소울], tags: [r&b, rnb], family: true}
+  - {key: soul, label: 소울, aliases: [소울, soul], tags: [soul], family: true}
+  - {key: funk, label: 펑키, aliases: [펑키, funk], tags: [funk], family: true}
+  - {key: punk, label: 펑크 록, aliases: [펑크 록, 펑크록, 펑크락, punk], tags: [punk], family: true}
+  - {key: classical, label: 클래식, aliases: [클래식, 클래식 음악, classical], tags: [classical, orchestral, opera], family: [classical]}
+  - {key: electronic, label: 일렉트로닉, aliases: [일렉트로닉, 전자음악, 일렉, electronic, electronica], tags: [electronic, electronica], family: true}
+  - {key: edm, label: EDM, aliases: [edm, EDM, 이디엠], tags: [edm], family: true}
+  - {key: house, label: 하우스, aliases: [하우스, house], tags: [house], family: true}
+  - {key: techno, label: 테크노, aliases: [테크노, techno], tags: [techno], family: true}
+  - {key: metal, label: 메탈, aliases: [메탈, metal, 헤비메탈], tags: [metal], family: true}
+  - {key: indie, label: 인디, aliases: [인디, indie], tags: [indie, indie rock, indie pop, indie folk], family: true, exclude: [indie game soundtrack]}
+  - {key: folk, label: 포크, aliases: [포크, folk], tags: [folk], family: true}
+  - {key: country, label: 컨트리, aliases: [컨트리, country], tags: [country], family: true}
+  - {key: blues, label: 블루스, aliases: [블루스, blues], tags: [blues], family: true}
+  - {key: ambient, label: 앰비언트, aliases: [앰비언트, ambient], tags: [ambient], family: true}
+  - {key: lo-fi, label: 로파이, aliases: [로파이, lo-fi, lofi, 로-파이], tags: [lo-fi], family: true}
+  - {key: reggae, label: 레게, aliases: [레게, reggae], tags: [reggae], family: true}
+  - {key: latin, label: 라틴, aliases: [라틴, latin], tags: [latin], family: true}
+  - {key: alternative rock, label: 얼터너티브 록, aliases: [alternative rock, 얼터너티브 록, 얼터너티브록], tags: [alternative rock], family: true}
+  - {key: alternative, label: 얼터너티브, aliases: [얼터너티브, alternative], tags: [alternative rock, alternative pop, alternative metal, alternative r&b], family: false}
+  - {key: singer-songwriter, label: 싱어송라이터, aliases: [싱어송라이터, singer-songwriter], tags: [singer-songwriter], family: false}
+  - {key: ballad, label: 발라드, aliases: [발라드, ballad], tags: [ballad, korean ballad], family: false}
+  - {key: disco, label: 디스코, aliases: [디스코, disco], tags: [disco], family: true}
+  - {key: trap, label: 트랩, aliases: [트랩, trap], tags: [trap], family: false}
+  - {key: city pop, label: 시티팝, aliases: [시티팝, 시티 팝, city pop], tags: [city pop], family: false}
+  - {key: shoegaze, label: 슈게이즈, aliases: [슈게이즈, shoegaze], tags: [shoegaze], family: false}
+  - {key: dream pop, label: 드림팝, aliases: [드림팝, 드림 팝, dream pop], tags: [dream pop], family: false}
+  - {key: bossa nova, label: 보사노바, aliases: [보사노바, bossa nova], tags: [bossa nova], family: false}
+  - {key: new age, label: 뉴에이지, aliases: [뉴에이지, new age], tags: [new age], family: false}
+  - {key: soundtrack, label: OST, aliases: [ost, OST, 사운드트랙, 영화음악, soundtrack], tags: [soundtrack, film score], family: false}
+  - {key: video game music, label: 게임 음악, aliases: [게임 음악, 게임음악, video game music], tags: [video game music, chiptune], family: false}
+  - {key: emo, label: 이모, aliases: [emo, 이모코어], tags: [emo], family: false}
+  - {key: grunge, label: 그런지, aliases: [그런지, grunge], tags: [grunge], family: false}
+  - {key: synth-pop, label: 신스팝, aliases: [신스팝, synthpop, synth-pop], tags: [synth-pop, synthpop], family: false}
+  - {key: trip hop, label: 트립합, aliases: [트립합, trip hop], tags: [trip hop], family: false}
+  - {key: drum and bass, label: 드럼앤베이스, aliases: [드럼앤베이스, 드앤베, drum and bass, dnb], tags: [drum and bass], family: false}
+  - {key: dubstep, label: 덥스텝, aliases: [덥스텝, dubstep], tags: [dubstep], family: false}
+  - {key: gospel, label: 가스펠, aliases: [가스펠, gospel], tags: [gospel], family: false}
+  - {key: post-rock, label: 포스트록, aliases: [포스트록, 포스트 록, post-rock], tags: [post-rock], family: false}
+  - {key: trot, label: 트로트, aliases: [트로트, 뽕짝, trot], tags: [trot], family: false}

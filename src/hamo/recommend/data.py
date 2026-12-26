@@ -52,6 +52,11 @@ class UserProfile:
     coverage: float | None = None
     known_artist_keys: set[str] | None = None
     known_track_keys: set[str] | None = None
+    # 3차 (선택): 전체 artist-day(태그 무관), 기간별·감쇠 취향 벡터 {"recent_90d": vec, ...}, 신뢰도 정보 dict.
+    # 없으면 None — 임의 값으로 채우지 않는다 (hamo.models.taste_profiles 가 생성).
+    n_artist_days_total: int | None = None
+    recent_vecs: dict | None = None
+    reliability: dict | None = None
 
 
 class SparseArtistVecs(Mapping):
