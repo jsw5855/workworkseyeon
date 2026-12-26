@@ -16,6 +16,7 @@ import copy
 import hashlib
 import html
 import json
+import os
 import sys
 import uuid
 from datetime import datetime
@@ -31,6 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from hamo.agent.concierge import AssistantSession, AssistantTurn, ConciergeAgent  # noqa: E402
 from hamo.agent.llm import make_default_llm  # noqa: E402
 from hamo.agent.memory import MemoryAgent  # noqa: E402
+from hamo.agent.router import Route  # noqa: E402
 from hamo.agent.settings import load_agent_settings  # noqa: E402
 from hamo.recommend.data import FixtureDataSource, ParquetDataSource  # noqa: E402
 
@@ -187,10 +189,16 @@ E = html.escape
 DATA_DIRS = {"real": "data/processed", "demo": "demo/data"}
 MODE_KO = {"real": "실데이터", "demo": "데모 데이터", "fixture": "합성 데이터"}
 FEEDBACK_REPO = "https://github.com/jsw5855/workworkseyeon"
+# trace·기억 저장 위치. 기본 runs/ (git 제외). 테스트는 HAMO_RUNS_DIR 로 임시 폴더를 준다 (공개 파일에 사용자 기록을 쓰지 않음)
+RUNS_DIR = Path(os.environ.get("HAMO_RUNS_DIR") or ROOT / "runs")
 
 
 def available_modes() -> list[str]:
-    return [m for m, d in DATA_DIRS.items() if (ROOT / d / "listenbrainz" / "catalog.parquet").exists()] + ["fixture"]
+    modes = [m for m, d in DATA_DIRS.items() if (ROOT / d / "listenbrainz" / "catalog.parquet").exists()] + ["fixture"]
+    only = [m.strip() for m in os.environ.get("HAMO_DATA_MODES", "").split(",") if m.strip()]   # 테스트용 제한
+    if not only:
+        return modes
+    return [m for m in modes if m in only] or modes
 
 
 @st.cache_resource(show_spinner="데이터를 불러오는 중…")
@@ -206,18 +214,22 @@ def get_data(mode: str):
 
 
 @st.cache_resource
-def get_concierge(mode: str, use_llm: bool) -> ConciergeAgent:
+def get_concierge(mode: str, use_llm: bool, runs_dir: str) -> ConciergeAgent:
     ds, s = get_data(mode)
+    s = copy.deepcopy(s)
+    s.setdefault("assistant", {})["memory_dir"] = str(Path(runs_dir) / "memory")   # 절대 경로 → root 와 무관
     llm = make_default_llm(s["llm"], s["timeout_sec"]) if use_llm else None
-    return ConciergeAgent(ds, s, llm, ROOT / "runs" / "agent_trace.jsonl", root=ROOT)
+    return ConciergeAgent(ds, s, llm, Path(runs_dir) / "agent_trace.jsonl", root=ROOT)
 
 
 @st.cache_data(show_spinner=False)
 def demo_personas(mode: str) -> list[tuple[str, str, str]]:
     """(라벨, user_id, 설명). 원래 ID 대신 짧은 해시만 보여 준다."""
     if mode == "fixture":
-        return [("기록 많은 사용자", "u_rich", "합성 데이터"), ("기록 적은 사용자", "u_sparse", "합성 데이터"),
-                ("새 사용자", "u_notag", "합성 데이터")]
+        # u_sparse 는 프로필 자체가 없는 합성 사용자(=처음 온 사용자), u_notag 는 태그 없는 기록만 있는 합성 사용자
+        return [("기록 많은 사용자 (합성)", "u_rich", "합성 데이터"),
+                ("태그 없는 기록만 있는 사용자 (합성)", "u_notag", "합성 데이터 · 취향 태그 없음"),
+                ("처음 온 사용자 (합성)", "u_sparse", "합성 데이터 · 기록 없음")]
     d = ROOT / DATA_DIRS[mode] / "listenbrainz"
     prof = pd.read_parquet(d / "profiles.parquet", columns=["user_id", "n_valid_artist_days", "profile_version"],
                            filters=[("profile_version", "==", "taste_demo_v1")])
@@ -258,6 +270,63 @@ def ctx_label(ctx: str | None) -> str:
     return " ".join(CTX_KO.get(w, w) for w in parts) if all(w in CTX_KO for w in parts) else ctx
 
 
+def clean_name(name: str) -> str:
+    """이름 대신 내부 키(nm:이름)가 넘어온 경우 사용자에게는 이름 부분만 보여 준다."""
+    return name[3:] if isinstance(name, str) and name.startswith("nm:") else name
+
+
+def clean_text(text: str) -> str:
+    return text.replace("nm:", "")
+
+
+FALLBACK_KO = {
+    "parser:rule_fallback(llm_unavailable:disabled)": "요청 해석을 규칙으로 했어요 (Claude 꺼짐)",
+    "parser:rule_fallback(schema_error_after_retry)": "Claude 해석 결과가 형식에 맞지 않아 규칙으로 해석했어요",
+    "explain:template": "설명은 근거 템플릿으로 만들었어요",
+}
+
+
+def fallback_ko(code: str) -> str:
+    if code in FALLBACK_KO:
+        return FALLBACK_KO[code]
+    if code.startswith("parser:rule_fallback(llm_unavailable:"):
+        return "Claude 연결 문제로 요청 해석을 규칙으로 했어요"
+    if code.startswith("personal:no_profile"):
+        return "취향 기록이 없어 많은 사람이 오래 듣는 정도만으로 골랐어요"
+    return "대체 경로를 썼어요"
+
+
+def llm_off_only(r) -> bool:
+    """Claude 를 끈 상태라서 생긴 폴백뿐인지 (사용자가 고른 동작 방식이지 장애가 아님)."""
+    return bool(r.fallbacks) and all(f in ("parser:rule_fallback(llm_unavailable:disabled)", "explain:template")
+                                     for f in r.fallbacks)
+
+
+def llm_note(r) -> str:
+    """이번 응답에서 Claude 를 실제로 썼는지 (켜기 스위치가 아니라 실제 호출 결과 기준)."""
+    if r.parse_source == "llm":
+        parse = "요청 해석: Claude"
+    elif r.parse_source == "session":
+        parse = "요청 해석: 이전 조건 재사용"
+    else:
+        reason = next((f for f in r.fallbacks if f.startswith("parser:rule_fallback")), "")
+        if "disabled" in reason or not reason:
+            parse = "요청 해석: 규칙 기반 (Claude 연결 안 됨)" if use_llm else "요청 해석: 규칙 기반 (Claude 꺼짐)"
+        else:
+            parse = "요청 해석: 규칙 기반 (Claude 응답 실패로 대체)"
+    if r.explanation is None:
+        return parse
+    return parse + " · 설명: " + ("Claude 다듬기" if r.explanation.source == "llm" else "근거 템플릿")
+
+
+def user_notes(turn) -> list[str]:
+    """응답 문장에 안 들어간 미적용 조건·오류 (예: 찾지 못한 아티스트). 성공처럼 보이지 않게 따로 보여 준다."""
+    r = turn.response
+    if r is None:
+        return []
+    return [e.replace("['", "'").replace("']", "'") for e in r.errors if e and e not in turn.text]
+
+
 def fmt_dur(sec: int) -> str:
     return f"{sec // 60}:{sec % 60:02d}"
 
@@ -285,8 +354,8 @@ def taste_html(card, title: str = "내 취향 요약", show_artists: bool = True
     if show_artists and card.top_artists:
         arts = ('<div class="tr-a" style="margin:10px 0 4px">많이 들은 아티스트</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
                 + "".join(f'<div style="display:flex;gap:6px;align-items:center"><div class="tr-art" style="width:26px;height:26px;'
-                          f'border-radius:8px;font-size:.7rem;background:{art_bg(a["name"])}">{initial(a["name"])}</div>'
-                          f'<span style="font-size:.8rem">{E(a["name"])}</span></div>' for a in card.top_artists[:4]) + "</div>")
+                          f'border-radius:8px;font-size:.7rem;background:{art_bg(a["name"])}">{initial(clean_name(a["name"]))}</div>'
+                          f'<span style="font-size:.8rem">{E(clean_name(a["name"]))}</span></div>' for a in card.top_artists[:4]) + "</div>")
     moods = mood_rows(card.mood, card.catalog_mood_median)
     mood_block = (f'<div class="tr-a" style="margin:10px 0 0">분위기 (막대: 내 기록 · 세로선: 전체 곡 중앙값, 장르 태그 기반 추정)</div>{moods}'
                   if moods else "")
@@ -337,27 +406,40 @@ with st.sidebar:
     try:
         personas = demo_personas(mode)
     except Exception as e:  # noqa: BLE001
-        st.error(f"실데이터를 찾지 못했어요: {e}. 합성 데이터로 바꿔 주세요.")
+        st.error(f"{MODE_KO[mode]}를 찾지 못했어요({type(e).__name__}). 다른 데이터로 바꿔 주세요.")
         st.stop()
     labels = [p[0] for p in personas]
     label = st.selectbox("사용자", labels, label_visibility="collapsed")
     _, user_id, persona_sub = next(p for p in personas if p[0] == label)
 
 use_llm = st.session_state.get("use_llm", False)
-concierge = get_concierge(mode, use_llm)
+try:
+    concierge = get_concierge(mode, use_llm, str(RUNS_DIR))
+except Exception as e:  # noqa: BLE001 — 데이터 파일 없음·손상: 성공처럼 보이지 않게 멈추고 이유를 알린다
+    st.error(f"{MODE_KO[mode]}를 불러오지 못해 추천을 할 수 없어요 ({type(e).__name__}). 다른 데이터를 골라 주세요.")
+    st.stop()
+llm_live = concierge.llm is not None          # 스위치를 켜도 자격증명·SDK 가 없으면 None (규칙 기반)
 if "sid" not in st.session_state:          # 브라우저 세션 id: 공유 데모에서 기억·피드백을 사람별로 나눈다
     st.session_state.sid = uuid.uuid4().hex[:10]
     st.session_state.fb_ctx = {}
 key = f"{mode}|{user_id}|{use_llm}"
 if st.session_state.get("key") != key:
-    sess = concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
+    try:
+        sess = concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
+        welcome = concierge.welcome(sess)
+    except Exception as e:  # noqa: BLE001 — 프로필 파일 손상 등
+        st.error(f"사용자 정보를 불러오지 못해 대화를 시작할 수 없어요 ({type(e).__name__}). 다른 사용자나 데이터를 골라 주세요.")
+        st.stop()
     st.session_state.key = key
     st.session_state.sess = sess
-    st.session_state.turns = [("assistant", concierge.welcome(sess))]
+    st.session_state.turns = [("assistant", welcome)]
     st.session_state.pending = None
 sess: AssistantSession = st.session_state.sess
 
-card_now = concierge.taste.card(user_id) if user_id != "__new_user__" else None
+try:
+    card_now = concierge.taste.card(user_id) if user_id != "__new_user__" else None
+except Exception:  # noqa: BLE001 — 취향 카드는 보조 정보: 못 만들면 '기록 없음' 표시로 둔다
+    card_now = None
 last_agents = next((t.agents for r, t in reversed(st.session_state.turns) if r == "assistant"), [])
 
 with st.sidebar:
@@ -378,6 +460,9 @@ with st.sidebar:
     mem_lines = MemoryAgent.describe(concierge.memory.load(sess.memory_id))
     if mem_lines:
         st.markdown("".join(f'<div class="mem">📌 {E(m)}</div>' for m in mem_lines), unsafe_allow_html=True)
+        if st.button("기억 모두 지우기", key="mem-clear", use_container_width=True):
+            st.session_state.pending = "기억해 둔 거 다 잊어줘"      # 대화로 보내 결과를 화면에 남긴다
+            st.rerun()
     else:
         st.markdown('<div class="pf-sub">아직 없어요. "앞으로 메탈은 빼줘"처럼 말해 보세요.</div>', unsafe_allow_html=True)
 
@@ -394,7 +479,8 @@ with st.sidebar:
         st.caption("플레이리스트 아래 👍/👎와 메모가 여기 모여요. 전체 의견을 적고 GitHub 이슈로 보내 주세요.")
         overall = st.text_area("전체 의견", key="fb_overall", height=110, label_visibility="collapsed",
                                placeholder="좋았던 점, 헷갈린 점, 바꿨으면 하는 점…")
-        meta = {"data": MODE_KO[mode], "persona": label, "claude": "켜짐" if use_llm else "꺼짐"}
+        meta = {"data": MODE_KO[mode], "persona": label,
+                "claude": "켜짐" if llm_live else ("켜짐(연결 안 됨 → 규칙 기반)" if use_llm else "꺼짐")}
         body = feedback_body(meta, overall, fb_rows)
         st.link_button("GitHub 이슈로 보내기", issue_url(body), use_container_width=True, type="primary",
                        disabled=not (overall.strip() or fb_rows))
@@ -405,7 +491,14 @@ with st.sidebar:
 
     st.markdown('<div class="side-h">설정</div>', unsafe_allow_html=True)
     st.toggle("Claude 연결 사용", key="use_llm",
-              help="켜면 요청 해석과 설명 다듬기에 Claude 를 씁니다. 자격증명이 없거나 실패하면 규칙 기반으로 돌아가고 화면에 표시됩니다.")
+              help="켜면 요청 해석과 설명 다듬기에 Claude 를 씁니다. 자격증명이 없거나 실패하면 규칙 기반으로 돌아가고 "
+                   "화면에 표시됩니다. 바꾸면 대화가 새로 시작돼요.")
+    if use_llm and not llm_live:
+        st.caption("⚠️ Claude 연결을 만들지 못해 지금은 규칙 기반으로 동작해요.")
+    elif use_llm:
+        st.caption("Claude 연결됨 — 응답마다 실제로 썼는지 표시해요.")
+    else:
+        st.caption("Claude 꺼짐 — 요청을 규칙으로 해석해요.")
     if st.button("대화 새로 시작", use_container_width=True):
         st.session_state.key = None
         st.rerun()
@@ -441,8 +534,10 @@ def badges(t) -> str:
 def render_playlist(turn: AssistantTurn, req: str | None = None):
     r = turn.response
     p, spec = r.playlist, r.spec
-    ok = r.status == "ok"
-    status = {"ok": "조건 충족", "fallback": "대체 경로 포함", "unmet": "일부 미충족"}.get(r.status, r.status)
+    rule_only = r.status == "fallback" and llm_off_only(r) and not use_llm
+    ok = r.status == "ok" or rule_only
+    status = ("조건 충족 · 규칙 해석" if rule_only else
+              {"ok": "조건 충족", "fallback": "대체 경로 포함", "unmet": "일부 미충족"}.get(r.status, r.status))
     arts = []
     for t in r.tracks:
         if t.artist_name not in arts:
@@ -474,7 +569,7 @@ def render_playlist(turn: AssistantTurn, req: str | None = None):
         f'</div></div><div class="tracks">{rows}</div>'
         f'<div class="pl-foot">무드 게이지는 요청에서 해석한 목표값(빗금 = 지정 안 함)이고, 점수는 확률이 아니라 후보끼리의 상대 비교예요.</div></div>',
         unsafe_allow_html=True)
-    with st.expander("🔎 왜 이 곡들인가요? · 근거와 검사"):
+    with st.expander("🔎 왜 이 곡들인가요? · 근거와 검사", expanded=r.rerun_from == "EXPLAIN"):   # '왜?' 질문엔 펼쳐서
         if r.explanation:
             st.write(r.explanation.text)
             st.caption(f"설명 출처: {'Claude 다듬기' if r.explanation.source == 'llm' else '근거 템플릿'}")
@@ -483,7 +578,7 @@ def render_playlist(turn: AssistantTurn, req: str | None = None):
                                    for c in p.constraints]), hide_index=True, use_container_width=True)
         if r.fallbacks:
             st.markdown("**대체 경로(폴백)** — 성공으로 숨기지 않고 표시합니다")
-            st.markdown("\n".join(f"- `{f}`" for f in r.fallbacks))
+            st.markdown("\n".join(f"- {fallback_ko(f)} (`{f}`)" for f in r.fallbacks))
         rs = r.rank_summary
         if rs:
             st.caption(f"정규화 {rs.get('normalization')}, 취향 상태 {rs.get('personal_status')}, w 방식 {rs.get('w_mode', '-')}")
@@ -507,7 +602,15 @@ def render_turn(role: str, turn, req: str | None = None):
         st.markdown(f'<div class="me"><div>{E(turn)}</div></div>', unsafe_allow_html=True)
         return
     with st.chat_message("assistant", avatar="🎧"):
-        st.markdown(f'<div class="say">{E(turn.text)}</div>', unsafe_allow_html=True)
+        text = turn.text
+        if turn.kind == "taste":
+            text = clean_text(text)
+        elif turn.kind == "playlist" and turn.response is not None and llm_off_only(turn.response) and not use_llm:
+            # Claude 를 끈 것은 장애가 아니라 고른 방식 → '대체 경로' 경고 대신 규칙 해석임을 알린다 (concierge 패치 제안 참고)
+            text = text.replace(" 일부는 대체 경로로 계산했어요(아래 '근거'에 표시).", " (Claude 꺼짐: 요청을 규칙으로 해석했어요)")
+        st.markdown(f'<div class="say">{E(text)}</div>', unsafe_allow_html=True)
+        for note in user_notes(turn):
+            st.warning(note, icon="⚠️")
         if turn.kind == "playlist" and turn.response and turn.response.tracks:
             render_playlist(turn, req)
         elif turn.kind == "taste" and turn.taste:
@@ -523,6 +626,8 @@ def render_turn(role: str, turn, req: str | None = None):
         if turn.agents:
             st.markdown('<div class="agents-used">' + "".join(f"<span>{AGENT_KO.get(a, a)}</span>" for a in turn.agents) + "</div>",
                         unsafe_allow_html=True)
+        if turn.response is not None:
+            st.caption(llm_note(turn.response))
 
 
 prev_user = None
@@ -535,8 +640,9 @@ for role, turn in st.session_state.turns:
 last = next((t for r, t in reversed(st.session_state.turns) if r == "assistant"), None)
 if last is not None and last.suggestions:
     st.markdown('<div class="chip-title">이렇게 말해 볼까요?</div>', unsafe_allow_html=True)
-    cols = st.columns(len(last.suggestions))
-    for c, s in zip(cols, last.suggestions):
+    chips = list(dict.fromkeys(last.suggestions))        # 같은 문장이 두 번 오면 버튼 key 가 겹쳐 화면이 깨진다
+    cols = st.columns(len(chips))
+    for c, s in zip(cols, chips):
         if c.button(s, key=f"chip-{len(st.session_state.turns)}-{s}", use_container_width=True):
             st.session_state.pending = s
             st.rerun()
@@ -547,7 +653,12 @@ if st.session_state.get("pending"):
 if text:
     st.session_state.turns.append(("user", text))
     with st.spinner("하모가 곡을 고르는 중…"):
-        turn = concierge.handle(text, sess)
+        try:
+            turn = concierge.handle(text, sess)
+        except Exception as e:  # noqa: BLE001 — 처리되지 않은 오류도 화면을 깨지 않고 '실패'로 알린다
+            turn = AssistantTurn("error", "요청을 처리하다 문제가 생겨 플레이리스트를 만들지 못했어요(실패). 다시 시도하거나 "
+                                 f"'대화 새로 시작'을 눌러 주세요. ({type(e).__name__})", Route("music", "system"),
+                                 suggestions=["30분 추천해줘"])
     st.session_state.turns.append(("assistant", turn))
     st.rerun()
 
