@@ -1,0 +1,227 @@
+{
+ "created": "2026-12-26T02:47:28+09:00",
+ "run_id": "audit_v1",
+ "kit": "hamo_w4_weight_kit_v1",
+ "kit_sha256": {
+  "candidates.parquet": "69513d8d7ec4a698365f84ff6550ce81c501273a59d949931453df942be5696e",
+  "kit_lib.py": "1ddf46d5ba4c75767a0b2873111e67112d4bccabfde4e6f552ee7c4ec60d8780",
+  "README.md": "40e8e5206b8dea4817f05eefcbed72dc0235bf3a0665e79e898bf6a45fe3a920",
+  "test.npz": "6779a553ce999d95fae2878ce2db10810f2299dbfc3a422f60e19efd4b5a0e6f",
+  "test_P1.npz": "330691a9349d0fb7dc79d33bf4e9e92a8ed6305d0fb970198b968d7cc0fb705e",
+  "test_P2.npz": "d39c4b27ba314f152453666d4c4add431eb75aba0e06572a9ba902123a8b49d5",
+  "test_P3.npz": "d3aee406f07a38b51d8e338ebcc6442b3e58a269eea4c4def7d653657275d6ce",
+  "test_P4.npz": "2ccd7a8c535e5f20dc94c60d6b58cb42385725d87cfedfd9e76207845138a08b",
+  "users.parquet": "89fb917ad344e980d412c1898c31607a0c19e4c3c6cbcf65b74d71c8e7d00fff",
+  "valid.npz": "d9ccda395229dbcf2fae8f3459314bf4746577c32ba48e1dba70fe23a15eb204",
+  "valid_P1.npz": "e3f0ef4777e359c1443ee41091cc120b98dcd4b0fc8d5ae88801233e10ef7295",
+  "valid_P2.npz": "79e987d9b8971f7a82dcbe493346dbdf59a42566aafcfefe59fa7b5e06319126",
+  "valid_P3.npz": "185537d6f3f89dad3bbec0725cc5383c2a7f770194935062489135f1e3060522",
+  "valid_P4.npz": "9692a5a986c06de6debf41701da5c002a5e889f0e46068a6ec1f7f3ca2e030e0",
+  "w4_kit_example.ipynb": "90de30fa68e5dde3ab8a4f04d03bd5e6c8b8174d5b84256b7e6f5b825e2b9789"
+ },
+ "code": {
+  "git_head": "320db568d6759e853db0c0671dc8e2068cbd304e",
+  "branch": "review/pipeline-audit",
+  "runner_sha256": "937f1dfae89686f6789b5a8ed6de254c47585eac2f4a3f4dba58a7f1c27254a5",
+  "note": "러너·감사 모듈은 미커밋 작업 트리 상태"
+ },
+ "seed": 42,
+ "top_k": 50,
+ "tie_handling": "legacy (기존 W4 와 동일)",
+ "evaluation": {
+  "users_rule": "그룹(valid/test) 전 사용자, 정답 없는 사용자는 평균에서 제외",
+  "candidates": "키트 후보 5,700 (S_a observed + 태그 벡터), 기준 시점 전 청취 아티스트 제외",
+  "targets": {
+   "primary": "rel_sustained",
+   "secondary": "rel_discovered"
+  },
+  "missing_policy": "프로필 없는 사용자 w=0 (S* 만), P_only 는 S* 대체 — 기존과 동일"
+ },
+ "rule": {
+  "primary": "valid, 지속 발견(rel_sustained) NDCG@50, legacy 동점 처리 (기존 W4 와 같은 계산)",
+  "baseline": "offline_pct|fixed|w=0.5 (현재 서비스 기본값 personal.mode=fixed, fixed_w=0.5)",
+  "pool": "E03 고정 w (6 정규화 x 11 w) + E04 B 가변 k (6 정규화 x 12 k) + E04 C/D (offline_pct)",
+  "challenger": "pool 에서 primary 최댓값 (기준선 자신이면 도전자 없음)",
+  "adopt_only_if_all": {
+   "min_abs_gain_primary": 0.002,
+   "paired_bootstrap_ci_low_gt_0": true,
+   "recall@50_drop_max": 0.005,
+   "group_primary_drop_max": 0.01,
+   "group_min_sustained_users": 30,
+   "neighbor_stability": "같은 방식·정규화에서 바로 옆 격자값(고정 w ±0.1, 가변 k 앞뒤) 모두 primary >= 기준선"
+  },
+  "otherwise": "기준선(fixed w=0.5, offline_pct) 유지",
+  "test_models": [
+   "popularity",
+   "baseline fixed_w0.5",
+   "final (기준선과 같으면 2개만)"
+  ],
+  "bootstrap": {
+   "n_boot": 5000,
+   "seed": 42,
+   "ci": 0.95,
+   "unit": "사용자, paired"
+  }
+ },
+ "rule_sha256": "f3b227d70fb5c1f751a17c0a63c8832804f2407dc3bf4721257cf45aec5a4b03",
+ "reproduction_E01": true,
+ "baseline": {
+  "key": "offline_pct|fixed|w=0.5",
+  "valid": {
+   "cfg": {
+    "norm": "offline_pct",
+    "kind": "R",
+    "w": 0.5
+   },
+   "sustained": {
+    "users": 391,
+    "ndcg@10": 0.02928301660800594,
+    "recall@10": 0.02466663201197256,
+    "hit@10": 0.17647058823529413,
+    "ndcg@20": 0.03440216341069154,
+    "recall@20": 0.04193931957464419,
+    "hit@20": 0.26342710997442453,
+    "ndcg@50": 0.04768176150204994,
+    "recall@50": 0.0891672498304406,
+    "hit@50": 0.4143222506393862,
+    "excluded_no_relevant": 332,
+    "short_lists": 0
+   },
+   "discovered": {
+    "users": 655,
+    "ndcg@10": 0.10788965590729799,
+    "recall@10": 0.0145814895174851,
+    "hit@10": 0.45190839694656487,
+    "ndcg@20": 0.10141802383885787,
+    "recall@20": 0.02486420417201761,
+    "hit@20": 0.583206106870229,
+    "ndcg@50": 0.09674310148262309,
+    "recall@50": 0.0576301254587007,
+    "hit@50": 0.7358778625954199,
+    "excluded_no_relevant": 68,
+    "short_lists": 0
+   },
+   "sec": 0.00013810000382363796,
+   "diff_vs_w0.5": 0.0,
+   "diff_vs_popularity": 0.0035840643504823147
+  }
+ },
+ "challenger": {
+  "key": "zscore|fixed|w=0.7",
+  "valid": {
+   "cfg": {
+    "norm": "zscore",
+    "kind": "R",
+    "w": 0.7
+   },
+   "sustained": {
+    "users": 391,
+    "ndcg@10": 0.03142164008213796,
+    "recall@10": 0.028473858764768344,
+    "hit@10": 0.1815856777493606,
+    "ndcg@20": 0.03479030033071704,
+    "recall@20": 0.04441449794791142,
+    "hit@20": 0.24296675191815856,
+    "ndcg@50": 0.049128574251042306,
+    "recall@50": 0.09670499639039769,
+    "hit@50": 0.4040920716112532,
+    "excluded_no_relevant": 332,
+    "short_lists": 0
+   },
+   "discovered": {
+    "users": 655,
+    "ndcg@10": 0.1019288231692493,
+    "recall@10": 0.01800272979899106,
+    "hit@10": 0.4534351145038168,
+    "ndcg@20": 0.09526905010830117,
+    "recall@20": 0.028638937693209434,
+    "hit@20": 0.5770992366412214,
+    "ndcg@50": 0.09121724226905635,
+    "recall@50": 0.05757107171633947,
+    "hit@50": 0.7114503816793893,
+    "excluded_no_relevant": 68,
+    "short_lists": 0
+   },
+   "sec": 0.2723909999476746,
+   "diff_vs_w0.5": 0.0014468127489923668,
+   "diff_vs_popularity": 0.0050308770994746815
+  }
+ },
+ "checks": {
+  "gain": {
+   "value": 0.0014468127489923668,
+   "pass": false
+  },
+  "ci_low_gt_0": {
+   "value": -0.00600907284751425,
+   "pass": false
+  },
+  "recall_drop": {
+   "value": -0.0075377465599570925,
+   "pass": true
+  },
+  "group_drop": {
+   "value": {
+    "n_251_1000": 0.0031479382490012323,
+    "n_1001_5000": -0.004551965294681264,
+    "n_gt_5000": 0.007102594450566359
+   },
+   "pass": true
+  },
+  "neighbor_stability": {
+   "value": {
+    "zscore|fixed|w=0.6": 0.048055803749736926,
+    "zscore|fixed|w=0.8": 0.045784508784105366
+   },
+   "pass": false
+  }
+ },
+ "final": {
+  "key": "offline_pct|fixed|w=0.5",
+  "config": {
+   "norm": "offline_pct",
+   "kind": "R",
+   "w": 0.5
+  },
+  "valid": {
+   "cfg": {
+    "norm": "offline_pct",
+    "kind": "R",
+    "w": 0.5
+   },
+   "sustained": {
+    "users": 391,
+    "ndcg@10": 0.02928301660800594,
+    "recall@10": 0.02466663201197256,
+    "hit@10": 0.17647058823529413,
+    "ndcg@20": 0.03440216341069154,
+    "recall@20": 0.04193931957464419,
+    "hit@20": 0.26342710997442453,
+    "ndcg@50": 0.04768176150204994,
+    "recall@50": 0.0891672498304406,
+    "hit@50": 0.4143222506393862,
+    "excluded_no_relevant": 332,
+    "short_lists": 0
+   },
+   "discovered": {
+    "users": 655,
+    "ndcg@10": 0.10788965590729799,
+    "recall@10": 0.0145814895174851,
+    "hit@10": 0.45190839694656487,
+    "ndcg@20": 0.10141802383885787,
+    "recall@20": 0.02486420417201761,
+    "hit@20": 0.583206106870229,
+    "ndcg@50": 0.09674310148262309,
+    "recall@50": 0.0576301254587007,
+    "hit@50": 0.7358778625954199,
+    "excluded_no_relevant": 68,
+    "short_lists": 0
+   },
+   "sec": 0.00013810000382363796,
+   "diff_vs_w0.5": 0.0,
+   "diff_vs_popularity": 0.0035840643504823147
+  },
+  "reason": "채택 조건 미충족: gain, ci_low_gt_0, neighbor_stability"
+ },
+ "test_policy": "이 파일 작성 후 --allow-test 로 1회. 결과를 보고 선택을 바꾸지 않는다. 기존 test 요약값(0.0513/0.0520)은 이미 공개돼 있어 완전한 독립 홀드아웃이 아니다."
+}

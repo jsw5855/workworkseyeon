@@ -1,0 +1,73 @@
+config,target,metric,w4_results_json,kit_lib,runner_raw,kit_matches_json,runner_matches_json
+popularity,sustained,users,391.0,391.0,391.0,True,True
+popularity,sustained,ndcg@50,0.0441,0.0441,0.044097697151567625,True,True
+popularity,sustained,recall@50,0.0663,0.0663,0.06628555115515847,True,True
+popularity,sustained,hit@50,0.3708,0.3708,0.37084398976982097,True,True
+popularity,discovered,users,655.0,655.0,655.0,True,True
+popularity,discovered,ndcg@50,0.1247,0.1247,0.12470929639172398,True,True
+popularity,discovered,recall@50,0.0813,0.0813,0.08133165239980363,True,True
+popularity,discovered,hit@50,0.7649,0.7649,0.7648854961832061,True,True
+popularity,scores,R matrix identical (kit vs runner),,,,,True
+S_only,sustained,users,391.0,391.0,391.0,True,True
+S_only,sustained,ndcg@50,0.0293,0.0293,0.029283011150220896,True,True
+S_only,sustained,recall@50,0.0577,0.0577,0.05770013124825877,True,True
+S_only,sustained,hit@50,0.3478,0.3478,0.34782608695652173,True,True
+S_only,discovered,users,655.0,655.0,655.0,True,True
+S_only,discovered,ndcg@50,0.0684,0.0684,0.06844701307135206,True,True
+S_only,discovered,recall@50,0.0406,0.0406,0.04055367783866432,True,True
+S_only,discovered,hit@50,0.658,0.658,0.6580152671755726,True,True
+S_only,scores,R matrix identical (kit vs runner),,,,,True
+P_only,sustained,users,391.0,391.0,391.0,True,True
+P_only,sustained,ndcg@50,0.0361,0.0361,0.03611881924859965,True,True
+P_only,sustained,recall@50,0.0772,0.0772,0.07719028593802037,True,True
+P_only,sustained,hit@50,0.3299,0.3299,0.329923273657289,True,True
+P_only,discovered,users,655.0,655.0,655.0,True,True
+P_only,discovered,ndcg@50,0.0734,0.0734,0.07336109341827926,True,True
+P_only,discovered,recall@50,0.0502,0.0502,0.05020778567570764,True,True
+P_only,discovered,hit@50,0.6641,0.6641,0.6641221374045801,True,True
+P_only,scores,R matrix identical (kit vs runner),,,,,True
+fixed_w0.5,sustained,users,391.0,391.0,391.0,True,True
+fixed_w0.5,sustained,ndcg@50,0.0477,0.0477,0.04768176150204994,True,True
+fixed_w0.5,sustained,recall@50,0.0892,0.0892,0.0891672498304406,True,True
+fixed_w0.5,sustained,hit@50,0.4143,0.4143,0.4143222506393862,True,True
+fixed_w0.5,discovered,users,655.0,655.0,655.0,True,True
+fixed_w0.5,discovered,ndcg@50,0.0967,0.0967,0.09674310148262309,True,True
+fixed_w0.5,discovered,recall@50,0.0576,0.0576,0.0576301254587007,True,True
+fixed_w0.5,discovered,hit@50,0.7359,0.7359,0.7358778625954199,True,True
+fixed_w0.5,scores,R matrix identical (kit vs runner),,,,,True
+variable_k_q25=257,sustained,users,391.0,391.0,391.0,True,True
+variable_k_q25=257,sustained,ndcg@50,0.0426,0.0426,0.04257166174068657,True,True
+variable_k_q25=257,sustained,recall@50,0.0842,0.0842,0.08418530864351416,True,True
+variable_k_q25=257,sustained,hit@50,0.3811,0.3811,0.38107416879795397,True,True
+variable_k_q25=257,discovered,users,655.0,655.0,655.0,True,True
+variable_k_q25=257,discovered,ndcg@50,0.0862,0.0862,0.08618278038196032,True,True
+variable_k_q25=257,discovered,recall@50,0.0532,0.0532,0.05324827644814985,True,True
+variable_k_q25=257,discovered,hit@50,0.6916,0.6916,0.6916030534351145,True,True
+variable_k_q25=257,scores,R matrix identical (kit vs runner),,,,,True
+variable_k_q50=1867,sustained,users,391.0,391.0,391.0,True,True
+variable_k_q50=1867,sustained,ndcg@50,0.0411,0.0411,0.04111982631129413,True,True
+variable_k_q50=1867,sustained,recall@50,0.0773,0.0773,0.07726144807544277,True,True
+variable_k_q50=1867,sustained,hit@50,0.399,0.399,0.3989769820971867,True,True
+variable_k_q50=1867,discovered,users,655.0,655.0,655.0,True,True
+variable_k_q50=1867,discovered,ndcg@50,0.0891,0.0891,0.08906179772635485,True,True
+variable_k_q50=1867,discovered,recall@50,0.0506,0.0506,0.0506116490443675,True,True
+variable_k_q50=1867,discovered,hit@50,0.7145,0.7145,0.7145038167938931,True,True
+variable_k_q50=1867,scores,R matrix identical (kit vs runner),,,,,True
+variable_k_q75=5639,sustained,users,391.0,391.0,391.0,True,True
+variable_k_q75=5639,sustained,ndcg@50,0.0443,0.0443,0.044284214740192666,True,True
+variable_k_q75=5639,sustained,recall@50,0.0796,0.0796,0.07956812013392874,True,True
+variable_k_q75=5639,sustained,hit@50,0.4118,0.4118,0.4117647058823529,True,True
+variable_k_q75=5639,discovered,users,655.0,655.0,655.0,True,True
+variable_k_q75=5639,discovered,ndcg@50,0.0897,0.0897,0.08969786321329155,True,True
+variable_k_q75=5639,discovered,recall@50,0.05,0.05,0.05002962810597825,True,True
+variable_k_q75=5639,discovered,hit@50,0.7191,0.7191,0.7190839694656489,True,True
+variable_k_q75=5639,scores,R matrix identical (kit vs runner),,,,,True
+variable_k_q50=1867_raw,sustained,users,391.0,391.0,391.0,True,True
+variable_k_q50=1867_raw,sustained,ndcg@50,0.0354,0.0354,0.035375817904495156,True,True
+variable_k_q50=1867_raw,sustained,recall@50,0.072,0.072,0.07199757991274648,True,True
+variable_k_q50=1867_raw,sustained,hit@50,0.335,0.335,0.3350383631713555,True,True
+variable_k_q50=1867_raw,discovered,users,655.0,655.0,655.0,True,True
+variable_k_q50=1867_raw,discovered,ndcg@50,0.0757,0.0757,0.07568543663112935,True,True
+variable_k_q50=1867_raw,discovered,recall@50,0.0465,0.0465,0.046477052934284765,True,True
+variable_k_q50=1867_raw,discovered,hit@50,0.6611,0.6611,0.6610687022900763,True,True
+variable_k_q50=1867_raw,scores,R matrix identical (kit vs runner),,,,,True

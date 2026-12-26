@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="sans-serif" font-size="12">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="280.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">정규화 방식별 valid 지속 NDCG@50</text>
+<line x1="70" y1="360" x2="560" y2="360" stroke="#111"/>
+<line x1="70" y1="360" x2="70" y2="40" stroke="#111"/>
+<line x1="70" y1="360.0" x2="560" y2="360.0" stroke="#e5e7eb"/>
+<text x="64" y="364.0" text-anchor="end">0.0000</text>
+<line x1="70" y1="296.0" x2="560" y2="296.0" stroke="#e5e7eb"/>
+<text x="64" y="300.0" text-anchor="end">0.0106</text>
+<line x1="70" y1="232.0" x2="560" y2="232.0" stroke="#e5e7eb"/>
+<text x="64" y="236.0" text-anchor="end">0.0212</text>
+<line x1="70" y1="168.0" x2="560" y2="168.0" stroke="#e5e7eb"/>
+<text x="64" y="172.0" text-anchor="end">0.0318</text>
+<line x1="70" y1="104.0" x2="560" y2="104.0" stroke="#e5e7eb"/>
+<text x="64" y="108.0" text-anchor="end">0.0424</text>
+<line x1="70" y1="40.0" x2="560" y2="40.0" stroke="#e5e7eb"/>
+<text x="64" y="44.0" text-anchor="end">0.0531</text>
+<text x="110.8" y="378" text-anchor="middle">offline_pct</text>
+<text x="192.5" y="378" text-anchor="middle">service_pct</text>
+<text x="274.2" y="378" text-anchor="middle">midrank</text>
+<text x="355.8" y="378" text-anchor="middle">raw</text>
+<text x="437.5" y="378" text-anchor="middle">minmax</text>
+<text x="519.2" y="378" text-anchor="middle">zscore</text>
+<text x="315.0" y="405" text-anchor="middle"></text>
+<text x="18" y="200.0" text-anchor="middle" transform="rotate(-90 18 200.0)">NDCG@50</text>
+<rect x="78.2" y="72.4" width="14.7" height="287.6" fill="#2563eb"><title>고정 w=0.5 / offline_pct: 0.04768</title></rect>
+<rect x="159.8" y="72.4" width="14.7" height="287.6" fill="#2563eb"><title>고정 w=0.5 / service_pct: 0.04769</title></rect>
+<rect x="241.5" y="72.3" width="14.7" height="287.7" fill="#2563eb"><title>고정 w=0.5 / midrank: 0.04771</title></rect>
+<rect x="323.2" y="102.6" width="14.7" height="257.4" fill="#2563eb"><title>고정 w=0.5 / raw: 0.04267</title></rect>
+<rect x="404.8" y="70.5" width="14.7" height="289.5" fill="#2563eb"><title>고정 w=0.5 / minmax: 0.04800</title></rect>
+<rect x="486.5" y="72.3" width="14.7" height="287.7" fill="#2563eb"><title>고정 w=0.5 / zscore: 0.04770</title></rect>
+<rect x="94.5" y="72.4" width="14.7" height="287.6" fill="#dc2626"><title>최고 고정 w / offline_pct: 0.04768</title></rect>
+<rect x="176.2" y="72.4" width="14.7" height="287.6" fill="#dc2626"><title>최고 고정 w / service_pct: 0.04769</title></rect>
+<rect x="257.8" y="72.3" width="14.7" height="287.7" fill="#dc2626"><title>최고 고정 w / midrank: 0.04771</title></rect>
+<rect x="339.5" y="89.1" width="14.7" height="270.9" fill="#dc2626"><title>최고 고정 w / raw: 0.04492</title></rect>
+<rect x="421.2" y="70.5" width="14.7" height="289.5" fill="#dc2626"><title>최고 고정 w / minmax: 0.04800</title></rect>
+<rect x="502.8" y="63.7" width="14.7" height="296.3" fill="#dc2626"><title>최고 고정 w / zscore: 0.04913</title></rect>
+<rect x="110.8" y="103.2" width="14.7" height="256.8" fill="#16a34a"><title>가변 k=257 / offline_pct: 0.04257</title></rect>
+<rect x="192.5" y="103.2" width="14.7" height="256.8" fill="#16a34a"><title>가변 k=257 / service_pct: 0.04257</title></rect>
+<rect x="274.2" y="103.2" width="14.7" height="256.8" fill="#16a34a"><title>가변 k=257 / midrank: 0.04257</title></rect>
+<rect x="355.8" y="140.3" width="14.7" height="219.7" fill="#16a34a"><title>가변 k=257 / raw: 0.03642</title></rect>
+<rect x="437.5" y="139.8" width="14.7" height="220.2" fill="#16a34a"><title>가변 k=257 / minmax: 0.03652</title></rect>
+<rect x="519.2" y="139.1" width="14.7" height="220.9" fill="#16a34a"><title>가변 k=257 / zscore: 0.03662</title></rect>
+<rect x="127.2" y="92.9" width="14.7" height="267.1" fill="#9333ea"><title>최고 가변 k / offline_pct: 0.04428</title></rect>
+<rect x="208.8" y="92.9" width="14.7" height="267.1" fill="#9333ea"><title>최고 가변 k / service_pct: 0.04428</title></rect>
+<rect x="290.5" y="92.9" width="14.7" height="267.1" fill="#9333ea"><title>최고 가변 k / midrank: 0.04428</title></rect>
+<rect x="372.2" y="130.9" width="14.7" height="229.1" fill="#9333ea"><title>최고 가변 k / raw: 0.03798</title></rect>
+<rect x="453.8" y="126.6" width="14.7" height="233.4" fill="#9333ea"><title>최고 가변 k / minmax: 0.03870</title></rect>
+<rect x="535.5" y="122.6" width="14.7" height="237.4" fill="#9333ea"><title>최고 가변 k / zscore: 0.03937</title></rect>
+<line x1="575" y1="50" x2="600" y2="50" stroke="#2563eb" stroke-width="2"/>
+<text x="606" y="54">고정 w=0.5</text>
+<line x1="575" y1="68" x2="600" y2="68" stroke="#dc2626" stroke-width="2"/>
+<text x="606" y="72">최고 고정 w</text>
+<line x1="575" y1="86" x2="600" y2="86" stroke="#16a34a" stroke-width="2"/>
+<text x="606" y="90">가변 k=257</text>
+<line x1="575" y1="104" x2="600" y2="104" stroke="#9333ea" stroke-width="2"/>
+<text x="606" y="108">최고 가변 k</text>
+</svg>

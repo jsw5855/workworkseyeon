@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="sans-serif" font-size="12">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="280.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">고정 w 에 따른 valid 지속 NDCG@50</text>
+<line x1="70" y1="360" x2="560" y2="360" stroke="#111"/>
+<line x1="70" y1="360" x2="70" y2="40" stroke="#111"/>
+<line x1="70" y1="360.0" x2="560" y2="360.0" stroke="#e5e7eb"/>
+<text x="64" y="364.0" text-anchor="end">0.0277</text>
+<line x1="70" y1="296.0" x2="560" y2="296.0" stroke="#e5e7eb"/>
+<text x="64" y="300.0" text-anchor="end">0.0323</text>
+<line x1="70" y1="232.0" x2="560" y2="232.0" stroke="#e5e7eb"/>
+<text x="64" y="236.0" text-anchor="end">0.0369</text>
+<line x1="70" y1="168.0" x2="560" y2="168.0" stroke="#e5e7eb"/>
+<text x="64" y="172.0" text-anchor="end">0.0415</text>
+<line x1="70" y1="104.0" x2="560" y2="104.0" stroke="#e5e7eb"/>
+<text x="64" y="108.0" text-anchor="end">0.0461</text>
+<line x1="70" y1="40.0" x2="560" y2="40.0" stroke="#e5e7eb"/>
+<text x="64" y="44.0" text-anchor="end">0.0507</text>
+<text x="70.0" y="378" text-anchor="middle">0</text>
+<text x="119.0" y="378" text-anchor="middle">0.1</text>
+<text x="168.0" y="378" text-anchor="middle">0.2</text>
+<text x="217.0" y="378" text-anchor="middle">0.3</text>
+<text x="266.0" y="378" text-anchor="middle">0.4</text>
+<text x="315.0" y="378" text-anchor="middle">0.5</text>
+<text x="364.0" y="378" text-anchor="middle">0.6</text>
+<text x="413.0" y="378" text-anchor="middle">0.7</text>
+<text x="462.0" y="378" text-anchor="middle">0.8</text>
+<text x="511.0" y="378" text-anchor="middle">0.9</text>
+<text x="560.0" y="378" text-anchor="middle">1</text>
+<text x="315.0" y="405" text-anchor="middle">w (개인 취향 비중)</text>
+<text x="18" y="200.0" text-anchor="middle" transform="rotate(-90 18 200.0)">NDCG@50</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="70.0,337.9 119.0,162.6 168.0,125.9 217.0,128.0 266.0,93.2 315.0,82.2 364.0,98.4 413.0,114.8 462.0,135.6 511.0,148.3 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#2563eb"><title>offline_pct x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="162.6" r="3" fill="#2563eb"><title>offline_pct x=0.1 y=0.04190</title></circle>
+<circle cx="168.0" cy="125.9" r="3" fill="#2563eb"><title>offline_pct x=0.2 y=0.04453</title></circle>
+<circle cx="217.0" cy="128.0" r="3" fill="#2563eb"><title>offline_pct x=0.3 y=0.04438</title></circle>
+<circle cx="266.0" cy="93.2" r="3" fill="#2563eb"><title>offline_pct x=0.4 y=0.04689</title></circle>
+<circle cx="315.0" cy="82.2" r="3" fill="#2563eb"><title>offline_pct x=0.5 y=0.04768</title></circle>
+<circle cx="364.0" cy="98.4" r="3" fill="#2563eb"><title>offline_pct x=0.6 y=0.04651</title></circle>
+<circle cx="413.0" cy="114.8" r="3" fill="#2563eb"><title>offline_pct x=0.7 y=0.04533</title></circle>
+<circle cx="462.0" cy="135.6" r="3" fill="#2563eb"><title>offline_pct x=0.8 y=0.04384</title></circle>
+<circle cx="511.0" cy="148.3" r="3" fill="#2563eb"><title>offline_pct x=0.9 y=0.04293</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#2563eb"><title>offline_pct x=1 y=0.03612</title></circle>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="70.0,337.9 119.0,163.0 168.0,126.0 217.0,128.1 266.0,94.2 315.0,82.1 364.0,98.5 413.0,114.7 462.0,135.0 511.0,148.2 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#dc2626"><title>service_pct x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="163.0" r="3" fill="#dc2626"><title>service_pct x=0.1 y=0.04187</title></circle>
+<circle cx="168.0" cy="126.0" r="3" fill="#dc2626"><title>service_pct x=0.2 y=0.04453</title></circle>
+<circle cx="217.0" cy="128.1" r="3" fill="#dc2626"><title>service_pct x=0.3 y=0.04438</title></circle>
+<circle cx="266.0" cy="94.2" r="3" fill="#dc2626"><title>service_pct x=0.4 y=0.04681</title></circle>
+<circle cx="315.0" cy="82.1" r="3" fill="#dc2626"><title>service_pct x=0.5 y=0.04769</title></circle>
+<circle cx="364.0" cy="98.5" r="3" fill="#dc2626"><title>service_pct x=0.6 y=0.04651</title></circle>
+<circle cx="413.0" cy="114.7" r="3" fill="#dc2626"><title>service_pct x=0.7 y=0.04534</title></circle>
+<circle cx="462.0" cy="135.0" r="3" fill="#dc2626"><title>service_pct x=0.8 y=0.04388</title></circle>
+<circle cx="511.0" cy="148.2" r="3" fill="#dc2626"><title>service_pct x=0.9 y=0.04293</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#dc2626"><title>service_pct x=1 y=0.03612</title></circle>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="70.0,337.9 119.0,163.0 168.0,125.9 217.0,128.0 266.0,96.3 315.0,81.8 364.0,99.0 413.0,114.4 462.0,135.6 511.0,148.2 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#16a34a"><title>midrank x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="163.0" r="3" fill="#16a34a"><title>midrank x=0.1 y=0.04187</title></circle>
+<circle cx="168.0" cy="125.9" r="3" fill="#16a34a"><title>midrank x=0.2 y=0.04453</title></circle>
+<circle cx="217.0" cy="128.0" r="3" fill="#16a34a"><title>midrank x=0.3 y=0.04438</title></circle>
+<circle cx="266.0" cy="96.3" r="3" fill="#16a34a"><title>midrank x=0.4 y=0.04667</title></circle>
+<circle cx="315.0" cy="81.8" r="3" fill="#16a34a"><title>midrank x=0.5 y=0.04771</title></circle>
+<circle cx="364.0" cy="99.0" r="3" fill="#16a34a"><title>midrank x=0.6 y=0.04647</title></circle>
+<circle cx="413.0" cy="114.4" r="3" fill="#16a34a"><title>midrank x=0.7 y=0.04537</title></circle>
+<circle cx="462.0" cy="135.6" r="3" fill="#16a34a"><title>midrank x=0.8 y=0.04384</title></circle>
+<circle cx="511.0" cy="148.2" r="3" fill="#16a34a"><title>midrank x=0.9 y=0.04293</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#16a34a"><title>midrank x=1 y=0.03612</title></circle>
+<polyline fill="none" stroke="#9333ea" stroke-width="2" points="70.0,337.9 119.0,227.0 168.0,126.0 217.0,130.1 266.0,120.6 315.0,151.8 364.0,189.3 413.0,214.8 462.0,232.5 511.0,238.6 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#9333ea"><title>raw x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="227.0" r="3" fill="#9333ea"><title>raw x=0.1 y=0.03726</title></circle>
+<circle cx="168.0" cy="126.0" r="3" fill="#9333ea"><title>raw x=0.2 y=0.04453</title></circle>
+<circle cx="217.0" cy="130.1" r="3" fill="#9333ea"><title>raw x=0.3 y=0.04423</title></circle>
+<circle cx="266.0" cy="120.6" r="3" fill="#9333ea"><title>raw x=0.4 y=0.04492</title></circle>
+<circle cx="315.0" cy="151.8" r="3" fill="#9333ea"><title>raw x=0.5 y=0.04267</title></circle>
+<circle cx="364.0" cy="189.3" r="3" fill="#9333ea"><title>raw x=0.6 y=0.03998</title></circle>
+<circle cx="413.0" cy="214.8" r="3" fill="#9333ea"><title>raw x=0.7 y=0.03814</title></circle>
+<circle cx="462.0" cy="232.5" r="3" fill="#9333ea"><title>raw x=0.8 y=0.03687</title></circle>
+<circle cx="511.0" cy="238.6" r="3" fill="#9333ea"><title>raw x=0.9 y=0.03643</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#9333ea"><title>raw x=1 y=0.03612</title></circle>
+<polyline fill="none" stroke="#ea580c" stroke-width="2" points="70.0,337.9 119.0,289.6 168.0,224.7 217.0,133.8 266.0,108.4 315.0,77.8 364.0,102.4 413.0,154.3 462.0,188.9 511.0,234.2 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#ea580c"><title>minmax x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="289.6" r="3" fill="#ea580c"><title>minmax x=0.1 y=0.03276</title></circle>
+<circle cx="168.0" cy="224.7" r="3" fill="#ea580c"><title>minmax x=0.2 y=0.03743</title></circle>
+<circle cx="217.0" cy="133.8" r="3" fill="#ea580c"><title>minmax x=0.3 y=0.04397</title></circle>
+<circle cx="266.0" cy="108.4" r="3" fill="#ea580c"><title>minmax x=0.4 y=0.04579</title></circle>
+<circle cx="315.0" cy="77.8" r="3" fill="#ea580c"><title>minmax x=0.5 y=0.04800</title></circle>
+<circle cx="364.0" cy="102.4" r="3" fill="#ea580c"><title>minmax x=0.6 y=0.04623</title></circle>
+<circle cx="413.0" cy="154.3" r="3" fill="#ea580c"><title>minmax x=0.7 y=0.04249</title></circle>
+<circle cx="462.0" cy="188.9" r="3" fill="#ea580c"><title>minmax x=0.8 y=0.04001</title></circle>
+<circle cx="511.0" cy="234.2" r="3" fill="#ea580c"><title>minmax x=0.9 y=0.03675</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#ea580c"><title>minmax x=1 y=0.03612</title></circle>
+<polyline fill="none" stroke="#0891b2" stroke-width="2" points="70.0,337.9 119.0,301.3 168.0,268.2 217.0,206.2 266.0,134.9 315.0,81.9 364.0,77.0 413.0,62.1 462.0,108.6 511.0,205.9 560.0,242.9"/>
+<circle cx="70.0" cy="337.9" r="3" fill="#0891b2"><title>zscore x=0 y=0.02928</title></circle>
+<circle cx="119.0" cy="301.3" r="3" fill="#0891b2"><title>zscore x=0.1 y=0.03192</title></circle>
+<circle cx="168.0" cy="268.2" r="3" fill="#0891b2"><title>zscore x=0.2 y=0.03430</title></circle>
+<circle cx="217.0" cy="206.2" r="3" fill="#0891b2"><title>zscore x=0.3 y=0.03876</title></circle>
+<circle cx="266.0" cy="134.9" r="3" fill="#0891b2"><title>zscore x=0.4 y=0.04389</title></circle>
+<circle cx="315.0" cy="81.9" r="3" fill="#0891b2"><title>zscore x=0.5 y=0.04770</title></circle>
+<circle cx="364.0" cy="77.0" r="3" fill="#0891b2"><title>zscore x=0.6 y=0.04806</title></circle>
+<circle cx="413.0" cy="62.1" r="3" fill="#0891b2"><title>zscore x=0.7 y=0.04913</title></circle>
+<circle cx="462.0" cy="108.6" r="3" fill="#0891b2"><title>zscore x=0.8 y=0.04578</title></circle>
+<circle cx="511.0" cy="205.9" r="3" fill="#0891b2"><title>zscore x=0.9 y=0.03878</title></circle>
+<circle cx="560.0" cy="242.9" r="3" fill="#0891b2"><title>zscore x=1 y=0.03612</title></circle>
+<line x1="70" y1="132.0" x2="560" y2="132.0" stroke="#4b5563" stroke-width="2" stroke-dasharray="5,4"/>
+<line x1="575" y1="50" x2="600" y2="50" stroke="#2563eb" stroke-width="2"/>
+<text x="606" y="54">offline_pct</text>
+<line x1="575" y1="68" x2="600" y2="68" stroke="#dc2626" stroke-width="2"/>
+<text x="606" y="72">service_pct</text>
+<line x1="575" y1="86" x2="600" y2="86" stroke="#16a34a" stroke-width="2"/>
+<text x="606" y="90">midrank</text>
+<line x1="575" y1="104" x2="600" y2="104" stroke="#9333ea" stroke-width="2"/>
+<text x="606" y="108">raw</text>
+<line x1="575" y1="122" x2="600" y2="122" stroke="#ea580c" stroke-width="2"/>
+<text x="606" y="126">minmax</text>
+<line x1="575" y1="140" x2="600" y2="140" stroke="#0891b2" stroke-width="2"/>
+<text x="606" y="144">zscore</text>
+<line x1="575" y1="158" x2="600" y2="158" stroke="#4b5563" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="606" y="162">인기순(offline_pct)</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="sans-serif" font-size="12">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="280.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">기록량 그룹별 valid 지속 NDCG@50</text>
+<line x1="70" y1="360" x2="560" y2="360" stroke="#111"/>
+<line x1="70" y1="360" x2="70" y2="40" stroke="#111"/>
+<line x1="70" y1="360.0" x2="560" y2="360.0" stroke="#e5e7eb"/>
+<text x="64" y="364.0" text-anchor="end">0.0000</text>
+<line x1="70" y1="296.0" x2="560" y2="296.0" stroke="#e5e7eb"/>
+<text x="64" y="300.0" text-anchor="end">0.0256</text>
+<line x1="70" y1="232.0" x2="560" y2="232.0" stroke="#e5e7eb"/>
+<text x="64" y="236.0" text-anchor="end">0.0513</text>
+<line x1="70" y1="168.0" x2="560" y2="168.0" stroke="#e5e7eb"/>
+<text x="64" y="172.0" text-anchor="end">0.0769</text>
+<line x1="70" y1="104.0" x2="560" y2="104.0" stroke="#e5e7eb"/>
+<text x="64" y="108.0" text-anchor="end">0.1025</text>
+<line x1="70" y1="40.0" x2="560" y2="40.0" stroke="#e5e7eb"/>
+<text x="64" y="44.0" text-anchor="end">0.1281</text>
+<text x="110.8" y="378" text-anchor="middle">no_profile</text>
+<text x="192.5" y="378" text-anchor="middle">n_1_50</text>
+<text x="274.2" y="378" text-anchor="middle">n_51_250</text>
+<text x="355.8" y="378" text-anchor="middle">n_251_1000</text>
+<text x="437.5" y="378" text-anchor="middle">n_1001_5000</text>
+<text x="519.2" y="378" text-anchor="middle">n_gt_5000</text>
+<text x="315.0" y="405" text-anchor="middle"></text>
+<text x="18" y="200.0" text-anchor="middle" transform="rotate(-90 18 200.0)">NDCG@50</text>
+<rect x="78.2" y="306.9" width="9.8" height="53.1" fill="#2563eb"><title>popularity / no_profile: 0.02128</title></rect>
+<rect x="159.8" y="319.4" width="9.8" height="40.6" fill="#2563eb"><title>popularity / n_1_50: 0.01628</title></rect>
+<rect x="241.5" y="240.3" width="9.8" height="119.7" fill="#2563eb"><title>popularity / n_51_250: 0.04793</title></rect>
+<rect x="323.2" y="271.6" width="9.8" height="88.4" fill="#2563eb"><title>popularity / n_251_1000: 0.03542</title></rect>
+<rect x="404.8" y="241.3" width="9.8" height="118.7" fill="#2563eb"><title>popularity / n_1001_5000: 0.04752</title></rect>
+<rect x="486.5" y="246.1" width="9.8" height="113.9" fill="#2563eb"><title>popularity / n_gt_5000: 0.04562</title></rect>
+<rect x="89.1" y="229.4" width="9.8" height="130.6" fill="#dc2626"><title>S_only / no_profile: 0.05229</title></rect>
+<rect x="170.7" y="182.2" width="9.8" height="177.8" fill="#dc2626"><title>S_only / n_1_50: 0.07120</title></rect>
+<rect x="252.4" y="301.7" width="9.8" height="58.3" fill="#dc2626"><title>S_only / n_51_250: 0.02336</title></rect>
+<rect x="334.1" y="291.8" width="9.8" height="68.2" fill="#dc2626"><title>S_only / n_251_1000: 0.02733</title></rect>
+<rect x="415.7" y="304.9" width="9.8" height="55.1" fill="#dc2626"><title>S_only / n_1001_5000: 0.02206</title></rect>
+<rect x="497.4" y="277.0" width="9.8" height="83.0" fill="#dc2626"><title>S_only / n_gt_5000: 0.03326</title></rect>
+<rect x="99.9" y="229.4" width="9.8" height="130.6" fill="#16a34a"><title>P_only / no_profile: 0.05229</title></rect>
+<rect x="181.6" y="161.3" width="9.8" height="198.7" fill="#16a34a"><title>P_only / n_1_50: 0.07958</title></rect>
+<rect x="263.3" y="230.3" width="9.8" height="129.7" fill="#16a34a"><title>P_only / n_51_250: 0.05194</title></rect>
+<rect x="344.9" y="252.2" width="9.8" height="107.8" fill="#16a34a"><title>P_only / n_251_1000: 0.04317</title></rect>
+<rect x="426.6" y="265.8" width="9.8" height="94.2" fill="#16a34a"><title>P_only / n_1001_5000: 0.03771</title></rect>
+<rect x="508.3" y="289.9" width="9.8" height="70.1" fill="#16a34a"><title>P_only / n_gt_5000: 0.02806</title></rect>
+<rect x="110.8" y="229.4" width="9.8" height="130.6" fill="#9333ea"><title>fixed_w0.5 / no_profile: 0.05229</title></rect>
+<rect x="192.5" y="169.1" width="9.8" height="190.9" fill="#9333ea"><title>fixed_w0.5 / n_1_50: 0.07647</title></rect>
+<rect x="274.2" y="284.5" width="9.8" height="75.5" fill="#9333ea"><title>fixed_w0.5 / n_51_250: 0.03022</title></rect>
+<rect x="355.8" y="207.9" width="9.8" height="152.1" fill="#9333ea"><title>fixed_w0.5 / n_251_1000: 0.06090</title></rect>
+<rect x="437.5" y="252.7" width="9.8" height="107.3" fill="#9333ea"><title>fixed_w0.5 / n_1001_5000: 0.04298</title></rect>
+<rect x="519.2" y="239.1" width="9.8" height="120.9" fill="#9333ea"><title>fixed_w0.5 / n_gt_5000: 0.04842</title></rect>
+<rect x="121.7" y="229.4" width="9.8" height="130.6" fill="#ea580c"><title>best_fixed / no_profile: 0.05229</title></rect>
+<rect x="203.4" y="169.1" width="9.8" height="190.9" fill="#ea580c"><title>best_fixed / n_1_50: 0.07647</title></rect>
+<rect x="285.1" y="284.5" width="9.8" height="75.5" fill="#ea580c"><title>best_fixed / n_51_250: 0.03022</title></rect>
+<rect x="366.7" y="207.9" width="9.8" height="152.1" fill="#ea580c"><title>best_fixed / n_251_1000: 0.06090</title></rect>
+<rect x="448.4" y="252.7" width="9.8" height="107.3" fill="#ea580c"><title>best_fixed / n_1001_5000: 0.04298</title></rect>
+<rect x="530.1" y="239.1" width="9.8" height="120.9" fill="#ea580c"><title>best_fixed / n_gt_5000: 0.04842</title></rect>
+<rect x="132.6" y="229.4" width="9.8" height="130.6" fill="#0891b2"><title>best_variable / no_profile: 0.05229</title></rect>
+<rect x="214.3" y="63.7" width="9.8" height="296.3" fill="#0891b2"><title>best_variable / n_1_50: 0.11866</title></rect>
+<rect x="295.9" y="284.5" width="9.8" height="75.5" fill="#0891b2"><title>best_variable / n_51_250: 0.03022</title></rect>
+<rect x="377.6" y="207.9" width="9.8" height="152.1" fill="#0891b2"><title>best_variable / n_251_1000: 0.06090</title></rect>
+<rect x="459.3" y="252.7" width="9.8" height="107.3" fill="#0891b2"><title>best_variable / n_1001_5000: 0.04298</title></rect>
+<rect x="540.9" y="239.1" width="9.8" height="120.9" fill="#0891b2"><title>best_variable / n_gt_5000: 0.04842</title></rect>
+<line x1="575" y1="50" x2="600" y2="50" stroke="#2563eb" stroke-width="2"/>
+<text x="606" y="54">popularity</text>
+<line x1="575" y1="68" x2="600" y2="68" stroke="#dc2626" stroke-width="2"/>
+<text x="606" y="72">S_only</text>
+<line x1="575" y1="86" x2="600" y2="86" stroke="#16a34a" stroke-width="2"/>
+<text x="606" y="90">P_only</text>
+<line x1="575" y1="104" x2="600" y2="104" stroke="#9333ea" stroke-width="2"/>
+<text x="606" y="108">fixed_w0.5</text>
+<line x1="575" y1="122" x2="600" y2="122" stroke="#ea580c" stroke-width="2"/>
+<text x="606" y="126">best_fixed</text>
+<line x1="575" y1="140" x2="600" y2="140" stroke="#0891b2" stroke-width="2"/>
+<text x="606" y="144">best_variable</text>
+</svg>

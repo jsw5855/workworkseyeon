@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="sans-serif" font-size="12">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="280.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">valid paired bootstrap (차이 = a − b, 95% CI)</text>
+<line x1="70" y1="360" x2="560" y2="360" stroke="#111"/>
+<line x1="70" y1="360" x2="70" y2="40" stroke="#111"/>
+<line x1="70" y1="360.0" x2="560" y2="360.0" stroke="#e5e7eb"/>
+<text x="64" y="364.0" text-anchor="end">-0.0092</text>
+<line x1="70" y1="296.0" x2="560" y2="296.0" stroke="#e5e7eb"/>
+<text x="64" y="300.0" text-anchor="end">-0.0035</text>
+<line x1="70" y1="232.0" x2="560" y2="232.0" stroke="#e5e7eb"/>
+<text x="64" y="236.0" text-anchor="end">0.0022</text>
+<line x1="70" y1="168.0" x2="560" y2="168.0" stroke="#e5e7eb"/>
+<text x="64" y="172.0" text-anchor="end">0.0078</text>
+<line x1="70" y1="104.0" x2="560" y2="104.0" stroke="#e5e7eb"/>
+<text x="64" y="108.0" text-anchor="end">0.0135</text>
+<line x1="70" y1="40.0" x2="560" y2="40.0" stroke="#e5e7eb"/>
+<text x="64" y="44.0" text-anchor="end">0.0191</text>
+<text x="105.0" y="378" text-anchor="middle">C1</text>
+<text x="175.0" y="378" text-anchor="middle">C2</text>
+<text x="245.0" y="378" text-anchor="middle">C3</text>
+<text x="315.0" y="378" text-anchor="middle">C4</text>
+<text x="385.0" y="378" text-anchor="middle">C5</text>
+<text x="455.0" y="378" text-anchor="middle">C6</text>
+<text x="525.0" y="378" text-anchor="middle">C7</text>
+<text x="315.0" y="405" text-anchor="middle"></text>
+<text x="18" y="200.0" text-anchor="middle" transform="rotate(-90 18 200.0)">Δ NDCG@50</text>
+<rect x="77.0" y="215.9" width="50.4" height="40.5" fill="#2563eb"><title>NDCG@50 평균 차이 / C1: 0.00358</title></rect>
+<line x1="102.2" y1="337.9" x2="102.2" y2="97.7" stroke="#111"/>
+<line x1="98.2" y1="337.9" x2="106.2" y2="337.9" stroke="#111"/>
+<line x1="98.2" y1="97.7" x2="106.2" y2="97.7" stroke="#111"/>
+<rect x="147.0" y="256.4" width="50.4" height="0.0" fill="#2563eb"><title>NDCG@50 평균 차이 / C2: 0.00000</title></rect>
+<line x1="172.2" y1="256.4" x2="172.2" y2="256.4" stroke="#111"/>
+<line x1="168.2" y1="256.4" x2="176.2" y2="256.4" stroke="#111"/>
+<line x1="168.2" y1="256.4" x2="176.2" y2="256.4" stroke="#111"/>
+<rect x="217.0" y="244.2" width="50.4" height="12.2" fill="#2563eb"><title>NDCG@50 평균 차이 / C3: 0.00108</title></rect>
+<line x1="242.2" y1="263.4" x2="242.2" y2="212.1" stroke="#111"/>
+<line x1="238.2" y1="263.4" x2="246.2" y2="263.4" stroke="#111"/>
+<line x1="238.2" y1="212.1" x2="246.2" y2="212.1" stroke="#111"/>
+<rect x="287.0" y="240.0" width="50.4" height="16.4" fill="#2563eb"><title>NDCG@50 평균 차이 / C4: 0.00145</title></rect>
+<line x1="312.2" y1="324.4" x2="312.2" y2="152.7" stroke="#111"/>
+<line x1="308.2" y1="324.4" x2="316.2" y2="324.4" stroke="#111"/>
+<line x1="308.2" y1="152.7" x2="316.2" y2="152.7" stroke="#111"/>
+<rect x="357.0" y="215.9" width="50.4" height="40.5" fill="#2563eb"><title>NDCG@50 평균 차이 / C5: 0.00358</title></rect>
+<line x1="382.2" y1="337.9" x2="382.2" y2="97.7" stroke="#111"/>
+<line x1="378.2" y1="337.9" x2="386.2" y2="337.9" stroke="#111"/>
+<line x1="378.2" y1="97.7" x2="386.2" y2="97.7" stroke="#111"/>
+<rect x="427.0" y="203.6" width="50.4" height="52.8" fill="#2563eb"><title>NDCG@50 평균 차이 / C6: 0.00466</title></rect>
+<line x1="452.2" y1="331.3" x2="452.2" y2="75.7" stroke="#111"/>
+<line x1="448.2" y1="331.3" x2="456.2" y2="331.3" stroke="#111"/>
+<line x1="448.2" y1="75.7" x2="456.2" y2="75.7" stroke="#111"/>
+<rect x="497.0" y="199.5" width="50.4" height="56.9" fill="#2563eb"><title>NDCG@50 평균 차이 / C7: 0.00503</title></rect>
+<line x1="522.2" y1="337.1" x2="522.2" y2="62.1" stroke="#111"/>
+<line x1="518.2" y1="337.1" x2="526.2" y2="337.1" stroke="#111"/>
+<line x1="518.2" y1="62.1" x2="526.2" y2="62.1" stroke="#111"/>
+<line x1="70" y1="256.4" x2="560" y2="256.4" stroke="#111" stroke-width="1.5"/>
+<line x1="575" y1="50" x2="600" y2="50" stroke="#2563eb" stroke-width="2"/>
+<text x="606" y="54">NDCG@50 평균 차이</text>
+</svg>
