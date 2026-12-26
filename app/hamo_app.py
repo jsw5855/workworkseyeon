@@ -1,24 +1,23 @@
-"""하모 — 음악 비서 UI (Streamlit).
+"""HAMO — 음악 비서 UI (Streamlit).
 
     uv sync --extra ui
     uv run streamlit run app/hamo_app.py
 
-화면 구성
-  왼쪽: 프로필(페르소나), 내 취향 카드, 기억해 둔 것, 에이전트 흐름(이번 턴에 일한 에이전트 강조), 설정
-  가운데: 인사 배너 → 비서 대화. 플레이리스트는 커버·무드 게이지가 있는 카드, 근거·제약 검사는 펼쳐 보기,
-          아래에 다음 행동 제안 칩.
+화면 구성 (한 번에 한 화면)
+  상단 바: HAMO(홈) · 내 취향 · 설정
+  홈: 질문 + 검색창 + 키워드 / 결과: 한 곡씩 + 저장 + 추가 검색 / 내 취향(저장한 곡 포함) / 설정
 백엔드는 hamo.agent.concierge.ConciergeAgent 하나만 부른다 (UI 는 계산을 하지 않는다).
 """
 
 from __future__ import annotations
 
 import copy
+import base64
 import hashlib
 import html
-import json
+import math
 import sys
 import uuid
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -34,148 +33,88 @@ from hamo.agent.memory import MemoryAgent  # noqa: E402
 from hamo.agent.settings import load_agent_settings  # noqa: E402
 from hamo.recommend.data import FixtureDataSource, ParquetDataSource  # noqa: E402
 
-st.set_page_config(page_title="하모 · 음악 비서", page_icon="🎧", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="HAMO · 음악 비서", page_icon="🎧", layout="wide", initial_sidebar_state="collapsed")
 
 CSS = """
 <style>
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
-:root {
-  --ac:#5b4bdb; --ac2:#8b5cf6; --ac-soft:#efecff; --ink:#1d1b2e; --mute:#6c6a80; --line:#e8e5f5; --card:#ffffff;
-  --bg:#fbfaff; --keep:#3f37c9; --keep-bg:#eceaff; --taste:#17714a; --taste-bg:#e8f7ef; --new:#a24b00; --new-bg:#fff1e3;
-}
-html, body, [class*="css"], .stMarkdown, .stChatMessage, button, input, textarea {
-  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
-}
-#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] { visibility:hidden; height:0; }
+:root { --ac:#A9BFA8; --ac2:#66776A; --ac-soft:#1D241E; --ink:#E8E9E6; --mute:#8D928C; --line:#2A2E2A; --card:#171917; --bg:#0F100F; }
+html, body, [class*="css"], .stMarkdown, button, input, textarea {
+  font-family:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; }
+.stApp { background:var(--bg); }
+#MainMenu, footer, [data-testid="stDecoration"] { visibility:hidden; height:0; }
 [data-testid="stHeader"] { background:transparent; }
-.block-container { padding-top:1.2rem; padding-bottom:6rem; max-width:920px; }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { display:none; }
+.block-container { padding-top:2rem; padding-bottom:3rem; max-width:720px; }
+.q { text-align:center; font-size:1.6rem; font-weight:600; color:var(--ink); margin:7vh 0 1.2rem; word-break:keep-all; }
+.sec { color:var(--mute); font-size:.9rem; margin:1.6rem 0 .4rem; }
 
-/* ---------- hero ---------- */
-.hero { position:relative; overflow:hidden; border-radius:22px; padding:22px 24px 20px; margin:4px 0 14px;
-  background: radial-gradient(120% 140% at 0% 0%, #6d5cf0 0%, #5b4bdb 38%, #3a2f9c 100%); color:#fff;
-  box-shadow:0 10px 30px -12px rgba(59,47,156,.55); }
-.hero::after { content:""; position:absolute; right:-60px; top:-60px; width:240px; height:240px; border-radius:50%;
-  background:radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,0) 70%); }
-.hero-top { display:flex; align-items:center; gap:14px; }
-.hero-logo { width:48px; height:48px; border-radius:14px; background:rgba(255,255,255,.16); display:flex; align-items:center;
-  justify-content:center; backdrop-filter: blur(4px); flex:none; }
-.eq { display:flex; gap:3px; align-items:flex-end; height:22px; }
-.eq span { width:4px; border-radius:2px; background:#fff; animation:eq 1.1s ease-in-out infinite; }
-.eq span:nth-child(1){height:40%;animation-delay:-.2s} .eq span:nth-child(2){height:90%;animation-delay:-.5s}
-.eq span:nth-child(3){height:60%;animation-delay:-.8s} .eq span:nth-child(4){height:75%;animation-delay:-.35s}
-@keyframes eq { 0%,100%{transform:scaleY(.35)} 50%{transform:scaleY(1)} }
-.hero-kicker { font-size:.78rem; letter-spacing:.04em; opacity:.8; }
-.hero h1 { font-size:1.45rem; font-weight:750; margin:2px 0 0; color:#fff; line-height:1.3; }
-.hero p { margin:12px 0 0; font-size:.92rem; opacity:.88; line-height:1.55; max-width:640px; }
-.hero-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
-.hero-pill { font-size:.74rem; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); }
+.stButton > button, [data-testid="stFormSubmitButton"] > button { border-radius:10px; border:1px solid var(--line);
+  background:transparent; color:var(--ink); min-height:40px; }
+.stButton > button p { white-space:nowrap; }
+.stButton > button:hover { border-color:var(--ac); color:var(--ac); }
+.stButton > button[kind="tertiary"] { border:0; background:transparent; color:var(--mute); }
+.stButton > button[kind="tertiary"]:hover { color:var(--ac); }
+.st-key-logo button p { font-size:1.15rem; font-weight:700; letter-spacing:.14em; color:var(--ink); }
+button[kind="primary"], button[kind="primaryFormSubmit"], a[kind="primary"] {
+  background:var(--ac) !important; border-color:var(--ac) !important; color:#10140f !important; }
+button[kind="primary"] p, button[kind="primaryFormSubmit"] p { color:#10140f !important; font-weight:600; }
+button:disabled { opacity:.35; }
+[data-testid="stForm"] { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:6px 6px 6px 8px; }
+[data-testid="stForm"] [data-baseweb="input"], [data-testid="stForm"] [data-baseweb="base-input"],
+[data-testid="stForm"] [data-testid="stTextInputRootElement"] { background:transparent; border:0; box-shadow:none; }
+[data-testid="InputInstructions"] { display:none; }
 
-/* ---------- chat ---------- */
-[data-testid="stChatMessage"] { background:transparent; padding:.35rem 0; }
-[data-testid="stChatMessageContent"] { font-size:.95rem; line-height:1.6; }
-.say { background:var(--card); border:1px solid var(--line); border-radius:4px 16px 16px 16px; padding:10px 14px;
-  display:inline-block; box-shadow:0 1px 2px rgba(29,27,46,.04); }
-.me { display:flex; justify-content:flex-end; margin:6px 0; }
-.me > div { background:var(--ac); color:#fff; border-radius:16px 4px 16px 16px; padding:9px 14px; max-width:75%;
-  font-size:.95rem; box-shadow:0 4px 12px -6px rgba(91,75,219,.6); }
-.agents-used { margin:6px 0 2px; display:flex; flex-wrap:wrap; gap:4px; }
-.agents-used span { font-size:.68rem; color:var(--mute); padding:1px 7px; border-radius:999px; background:#f4f3fa; border:1px solid var(--line); }
+.st-key-hero { min-height:calc(100vh - 140px); }
 
-/* ---------- playlist card ---------- */
-.pl { border:1px solid var(--line); border-radius:18px; background:var(--card); margin:10px 0 6px; overflow:hidden;
-  box-shadow:0 6px 24px -14px rgba(29,27,46,.25); }
-.pl-head { display:flex; gap:16px; padding:16px; background:linear-gradient(180deg,#f6f4ff 0%, #fff 100%); border-bottom:1px solid var(--line); }
-.cover { width:92px; height:92px; border-radius:14px; display:grid; grid-template-columns:1fr 1fr; overflow:hidden; flex:none;
-  box-shadow:0 8px 18px -10px rgba(29,27,46,.5); }
-.cover div { display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.92); font-weight:700; font-size:.9rem; }
-.pl-meta { flex:1; min-width:0; }
-.pl-kicker { font-size:.72rem; color:var(--ac); font-weight:650; letter-spacing:.03em; }
-.pl-title { font-size:1.15rem; font-weight:750; color:var(--ink); margin:2px 0 6px; }
-.pl-stats { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-.stat { font-size:.76rem; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:999px; padding:2px 9px; }
-.status { font-size:.74rem; font-weight:650; padding:3px 10px; border-radius:999px; }
-.status.ok { background:#e6f6ee; color:#17714a; } .status.warn { background:#fff1e3; color:#a24b00; }
-.gauges { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
-.g-label { font-size:.7rem; color:var(--mute); display:flex; justify-content:space-between; }
-.g-bar { height:6px; border-radius:4px; background:#ecebf3; overflow:hidden; margin-top:3px; }
-.g-bar > span { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--ac2),var(--ac)); }
-.g-bar.none > span { background:repeating-linear-gradient(45deg,#d9d7e6 0 4px,#ecebf3 4px 8px); width:100% !important; }
-.mix { display:flex; height:8px; border-radius:6px; overflow:hidden; margin-top:4px; gap:2px; }
-.mix .p { background:#22a06b; } .mix .s { background:var(--ac); }
-.mix-legend { font-size:.7rem; color:var(--mute); margin-top:3px; display:flex; gap:12px; }
-.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
-.tracks { padding:4px 8px 8px; }
-.tr { display:grid; grid-template-columns:26px 40px 1fr auto; gap:10px; align-items:center; padding:8px 8px; border-radius:12px; }
-.tr:hover { background:#f7f6fd; }
-.tr-n { color:var(--mute); font-size:.82rem; text-align:right; font-variant-numeric:tabular-nums; }
-.tr-art { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:.85rem; }
-.tr-t { font-weight:650; color:var(--ink); font-size:.93rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.tr-a { color:var(--mute); font-size:.8rem; }
-.tr-d { color:var(--mute); font-size:.8rem; font-variant-numeric:tabular-nums; }
-.bd { display:inline-flex; align-items:center; gap:4px; font-size:.68rem; font-weight:600; line-height:1.5; padding:1px 8px; margin:3px 4px 0 0; border-radius:999px; }
-.bd::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.75; }
-.bd.keep { background:var(--keep-bg); color:var(--keep); } .bd.like { background:var(--taste-bg); color:var(--taste); }
-.bd.new { background:var(--new-bg); color:var(--new); } .bd.thin { background:#f1f0f5; color:var(--mute); }
-.pl-foot { font-size:.74rem; color:var(--mute); padding:8px 16px 12px; border-top:1px dashed var(--line); }
+.st-key-songcard { position:relative; background:var(--card); border-radius:16px; padding:72px 24px 64px; margin:4px 0 14px; }
+.st-key-songcard [data-testid="stElementContainer"], .st-key-songcard [data-testid="stMarkdown"] { width:100% !important; }
+.st-key-songcard .st-key-heart { position:absolute; top:14px; right:14px; width:auto !important; z-index:2; }
+.st-key-heart button p { font-size:1.7rem; line-height:1; }
+.st-key-songcard .st-key-heart button { color:var(--ac); }
+.st-key-prev button p, .st-key-next button p { font-size:1.4rem; }
+.song { text-align:center; }
+.wave { display:block; width:100vw !important; max-width:none !important; height:clamp(180px,38vh,360px); position:relative; left:50%; transform:translateX(-50%); margin-top:2vh; }
+.wavebox { width:100%; }
+.st-key-hero [data-testid="stElementContainer"], .st-key-hero [data-testid="stMarkdown"] { width:100% !important; }
+[data-testid="stMain"] { overflow-x:hidden; }
+.cover { position:relative; width:290px; height:200px; margin:0 auto 44px; }
+.disc { position:absolute; right:0; top:5px; width:190px; height:190px; border-radius:50%; animation:spin 4s linear infinite;
+  background:radial-gradient(circle at 74% 50%, #10140f 0 4px, transparent 5px),
+    radial-gradient(circle, var(--card) 0 4px, var(--ac) 5px 32px, transparent 33px),
+    conic-gradient(transparent 0 35deg, rgba(232,233,230,.20) 60deg, transparent 85deg 215deg, rgba(232,233,230,.20) 240deg, transparent 265deg),
+    repeating-radial-gradient(circle, #0a0b0a 0 4px, #343b34 5px, #0a0b0a 6px); }
+@keyframes spin { to { transform:rotate(360deg); } }
+.art { position:absolute; left:0; top:0; box-shadow:8px 0 18px rgba(0,0,0,.45); width:200px; height:200px; border-radius:12px; display:flex; align-items:center;
+  justify-content:center; font-size:3.4rem; font-weight:600; color:#10140f; }
+.song .t { font-size:1.25rem; font-weight:600; color:var(--ink); }
+.song .a { color:var(--mute); margin:12px 0 26px; }
+.bd { display:inline-block; font-size:.76rem; padding:3px 10px; margin:3px; border-radius:999px; background:var(--ac-soft); color:var(--ac); }
+.row { display:flex; gap:14px; align-items:center; }
+.mini { width:44px; height:44px; border-radius:8px; flex:none; display:flex; align-items:center; justify-content:center;
+  color:#10140f; font-weight:600; }
+.say { background:var(--card); border-radius:12px; padding:14px 18px; margin:8px 0 14px; }
 
-/* ---------- taste card (chat) ---------- */
-.taste { border:1px solid var(--line); border-radius:16px; padding:14px 16px; background:var(--card); margin-top:8px; }
-.taste h4 { margin:0 0 8px; font-size:.95rem; color:var(--ink); }
-.tag { display:inline-block; font-size:.76rem; padding:3px 10px; margin:2px 4px 2px 0; border-radius:999px; background:var(--ac-soft); color:var(--ac); font-weight:600; }
-.tag.lg { font-size:.86rem; padding:4px 12px; }
-.mood-row { display:grid; grid-template-columns:62px 1fr 38px; gap:8px; align-items:center; font-size:.74rem; color:var(--mute); margin:5px 0; }
-.mood-track { position:relative; height:6px; border-radius:4px; background:#ecebf3; }
-.mood-track > span { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:linear-gradient(90deg,var(--ac2),var(--ac)); }
-.mood-track > i { position:absolute; top:-3px; width:2px; height:12px; background:#1d1b2e; opacity:.45; border-radius:1px; }
-
-/* ---------- memory / history ---------- */
-.mem { display:inline-flex; align-items:center; gap:6px; font-size:.8rem; padding:5px 11px; margin:3px 4px 3px 0; border-radius:10px;
-  background:#fff7e8; color:#7a4a00; border:1px solid #f6e2bd; }
-.hist { border:1px solid var(--line); border-radius:12px; padding:9px 12px; margin:6px 0; background:var(--card); font-size:.85rem; }
-.hist b { color:var(--ink); }
-
-/* ---------- suggestion chips (main area buttons) ---------- */
-[data-testid="stMain"] .stButton > button p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-[data-testid="stMain"] .stButton > button { border-radius:999px; border:1px solid #d9d4f7; background:#fff; color:var(--ac);
-  font-weight:600; font-size:.84rem; padding:.35rem .9rem; min-height:0; transition:all .15s; }
-[data-testid="stMain"] .stButton > button:hover { background:var(--ac); color:#fff; border-color:var(--ac); transform:translateY(-1px); }
-.chip-title { font-size:.74rem; color:var(--mute); margin:10px 0 4px; }
-
-/* ---------- chat input ---------- */
-[data-testid="stChatInput"] { border-radius:18px !important; border:1.5px solid #d9d4f7 !important; box-shadow:0 8px 24px -16px rgba(59,47,156,.6); }
-
-/* ---------- sidebar ---------- */
-[data-testid="stSidebar"] { background:#f6f4fe; border-right:1px solid var(--line); }
-[data-testid="stSidebar"] .block-container { padding-top:1rem; }
-.side-h { font-size:.72rem; font-weight:700; letter-spacing:.06em; color:var(--mute); margin:18px 0 8px; text-transform:uppercase; }
-.profile { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px; }
-.pf-av { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:750; flex:none; }
-.pf-name { font-weight:700; font-size:.92rem; color:var(--ink); }
-.pf-sub { font-size:.74rem; color:var(--mute); }
-.side-card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px; }
-.flow { position:relative; padding-left:6px; }
-.step { position:relative; display:flex; gap:10px; align-items:flex-start; padding:5px 0 5px 4px; }
-.step::before { content:""; position:absolute; left:9px; top:20px; bottom:-6px; width:2px; background:#e3e0f3; }
-.step:last-child::before { display:none; }
-.step i { width:12px; height:12px; border-radius:50%; background:#fff; border:2px solid #cfcae8; margin-top:4px; flex:none; z-index:1; }
-.step.on i { background:var(--ac); border-color:var(--ac); box-shadow:0 0 0 4px rgba(91,75,219,.18); }
-.step b { font-size:.82rem; color:#8e8ba3; font-weight:650; } .step.on b { color:var(--ink); }
-.step small { display:block; font-size:.7rem; color:#a3a0b8; } .step.on small { color:var(--mute); }
-[class*="st-key-fb-"] button[aria-checked="true"] { color: var(--ac) !important; background: var(--ac-soft) !important; border-radius: 8px; }
+.taste { border-radius:14px; padding:20px; background:var(--card); }
+.taste h4 { margin:0 0 10px; color:var(--ink); }
+.tr-a { color:var(--mute); font-size:.82rem; }
+.tr-art { width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#10140f; font-weight:600; }
+.tag { display:inline-block; font-size:.8rem; padding:4px 11px; margin:2px 4px 2px 0; border-radius:999px; background:var(--ac-soft); color:var(--ac); }
+.tag.lg { font-size:.9rem; }
+.mood-row { display:grid; grid-template-columns:70px 1fr 38px; gap:8px; align-items:center; font-size:.78rem; color:var(--mute); margin:6px 0; }
+.mood-track { position:relative; height:6px; border-radius:6px; background:var(--line); }
+.mood-track > span { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--ac); }
+.mood-track > i { position:absolute; top:-3px; width:2px; height:12px; background:var(--ink); }
+.mix { display:flex; height:6px; border-radius:6px; overflow:hidden; margin-top:4px; gap:2px; }
+.mix .p { background:var(--ac); } .mix .s { background:var(--ac2); }
+.mix-legend { font-size:.74rem; color:var(--mute); margin-top:4px; display:flex; gap:12px; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+.mem { display:inline-block; font-size:.82rem; padding:5px 11px; margin:3px 4px 3px 0; border-radius:8px; background:var(--ac-soft); color:var(--ac); }
+.foot { text-align:center; font-size:.7rem; color:#5f645e; margin-top:36px; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
-AGENT_LABELS = [
-    ("router", "라우터", "말의 의도 분류"),
-    ("request", "요청 해석", "상황·무드·길이 → 조건"),
-    ("curator", "큐레이터", "후보·점수·구성·검증"),
-    ("explainer", "설명", "근거로 이유 설명"),
-    ("taste", "취향", "청취 기록 요약"),
-    ("memory", "기억", "앞으로의 선호 저장"),
-    ("briefing", "브리핑", "인사·다음 제안"),
-]
-AGENT_KO = {k: n for k, n, _ in AGENT_LABELS}
 CTX_KO = {"rainy": "비 오는 날", "commute": "출퇴근길", "focus": "집중", "running": "운동", "sleep": "잠들기 전", "party": "파티"}
 MOOD_KO = {"valence": "밝기", "energy": "에너지", "acousticness": "어쿠스틱"}
 E = html.escape
@@ -237,6 +176,34 @@ def demo_personas(mode: str) -> list[tuple[str, str, str]]:
 
 
 # ---------------------------------------------------------------- 작은 그리기 도우미
+@st.cache_data(show_spinner=False)
+def wave_img() -> str:
+    """첫 화면의 움직이는 소리 파동 (직접 그린 SVG 애니메이션, 실제 소리에 반응하지는 않는다)."""
+    frames = 36
+
+    def path(j: int, t: float) -> str:
+        pts = []
+        for x in range(0, 1201, 10):
+            env = math.sin(math.pi * x / 1200) ** 2.2
+            beat = .72 + .28 * math.sin(2 * t + x / 170)
+            y = 180 + env * beat * (95 * math.sin((x + 120) / 95 + j * .23 - t)
+                                    + 30 * math.sin((x + 120) / 41 - j * .4 - 2 * t) + (j - 7.5) * 5)
+            pts.append(f"{x} {y:.1f}")
+        return "M" + "L".join(pts)
+
+    lines = []
+    for j in range(16):
+        keys = [path(j, 2 * math.pi * f / frames) for f in range(frames)]
+        op = .18 + .82 * (1 - abs(j - 7.5) / 8)
+        lines.append(f'<path d="{keys[0]}" fill="none" stroke="#A9BFA8" stroke-width="1.4" opacity="{op:.2f}" '
+                     f'vector-effect="non-scaling-stroke"><animate attributeName="d" dur="5s" repeatCount="indefinite" '
+                     f'values="{";".join(keys + keys[:1])}"/></path>')
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 30 1200 300" preserveAspectRatio="none">'
+           + "".join(lines) + "</svg>")
+    data = base64.b64encode(svg.encode()).decode()
+    return f'<div class="wavebox"><img class="wave" alt="" src="data:image/svg+xml;base64,{data}"></div>'
+
+
 def hue(s: str) -> int:
     return int(hashlib.md5(s.encode("utf-8")).hexdigest()[:4], 16) % 360
 
@@ -285,273 +252,226 @@ def taste_html(card, title: str = "내 취향 요약", show_artists: bool = True
     if show_artists and card.top_artists:
         arts = ('<div class="tr-a" style="margin:10px 0 4px">많이 들은 아티스트</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
                 + "".join(f'<div style="display:flex;gap:6px;align-items:center"><div class="tr-art" style="width:26px;height:26px;'
-                          f'border-radius:8px;font-size:.7rem;background:{art_bg(a["name"])}">{initial(a["name"])}</div>'
+                          f'border-radius:8px;font-size:.7rem;background:{cover(a["name"])}">{initial(a["name"])}</div>'
                           f'<span style="font-size:.8rem">{E(a["name"])}</span></div>' for a in card.top_artists[:4]) + "</div>")
     moods = mood_rows(card.mood, card.catalog_mood_median)
     mood_block = (f'<div class="tr-a" style="margin:10px 0 0">분위기 (막대: 내 기록 · 세로선: 전체 곡 중앙값, 장르 태그 기반 추정)</div>{moods}'
                   if moods else "")
     w = round(card.w * 100)
     mix = (f'<div class="tr-a" style="margin-top:10px">추천 점수 구성</div><div class="mix"><div class="p" style="width:{w}%"></div>'
-           f'<div class="s" style="width:{100 - w}%"></div></div><div class="mix-legend"><span><span class="dot" style="background:#22a06b"></span>'
-           f'내 취향 {w}%</span><span><span class="dot" style="background:var(--ac)"></span>오래 듣는 정도 {100 - w}%</span></div>')
+           f'<div class="s" style="width:{100 - w}%"></div></div><div class="mix-legend"><span><span class="dot" style="background:var(--ac)"></span>'
+           f'내 취향 {w}%</span><span><span class="dot" style="background:var(--ac2)"></span>오래 듣는 정도 {100 - w}%</span></div>')
     return f'<div class="taste"><h4>{E(title)}</h4>{tags}{arts}{mood_block}{mix}</div>'
 
 
 
-# ---------------------------------------------------------------- 피드백 (공유 데모에서 팀원 의견 모으기)
-def collect_feedback() -> list[dict]:
-    """플레이리스트마다 남긴 👍/👎·메모를 모은다 (위젯 값은 session_state 에 있다)."""
-    rows = []
-    for rid, c in st.session_state.get("fb_ctx", {}).items():
-        v = st.session_state.get(f"fb-{rid}")
-        m = (st.session_state.get(f"fbm-{rid}") or "").strip()
-        if v is None and not m:
-            continue
-        rows.append({**c, "verdict": None if v is None else ("👍" if v == 1 else "👎"), "memo": m})
-    return rows
+# ---------------------------------------------------------------- 화면 상태
+KEYWORDS = ["비 오는 날 30분", "퇴근길 30분", "집중 30분", "잠들기 전 30분"]
+MOOD_CARDS = [("잔잔한 피아노", "잔잔한 어쿠스틱 30분"), ("새벽 감성", "잠들기 전 어둡고 잔잔하게 30분"),
+              ("집중 비트", "집중할 때 듣는 비트 30분"), ("따뜻한 팝", "밝고 잔잔하게 30분")]
+CARD_LIMIT = 5                                         # "이런 음악은 어때요?" 카드는 5곡만
+COVERS = ["#A9BFA8", "#8FA595", "#B9C4B2", "#7F9488"]
 
 
-def feedback_body(meta: dict, overall: str, rows: list[dict]) -> str:
-    cell = lambda x: str(x).replace("|", "/").replace("\n", " ")  # noqa: E731
-    lines = ["## 하모 화면 피드백", "",
-             f"- 데이터: {meta['data']} · 사용자: {meta['persona']} · Claude 연결: {meta['claude']}", "",
-             "### 전체 의견", overall.strip() or "(없음)", ""]
-    if rows:
-        lines += ["### 플레이리스트별 평가", "| 요청 | 결과 | 평가 | 메모 |", "| --- | --- | --- | --- |"]
-        lines += [f"| {cell(r['request'])} | {cell(r['title'])} · {r['minutes']}분 · {r['tracks']}곡 · {r['status']} "
-                  f"| {r['verdict'] or '-'} | {cell(r['memo']) or '-'} |" for r in rows]
-    return "\n".join(lines)
+def cover(s: str) -> str:
+    return COVERS[hue(s) % len(COVERS)]
 
 
-def issue_url(body: str) -> str:
-    body = body if len(body) <= 5500 else body[:5500] + "\n\n…(길어서 잘림 — 나머지는 JSON 파일로 첨부해 주세요)"
-    return f"{FEEDBACK_REPO}/issues/new?title={quote('[피드백] 하모 화면')}&body={quote(body)}"
+def go(screen: str) -> None:
+    st.session_state.screen = screen
 
 
-# ---------------------------------------------------------------- 사이드바: 설정
-with st.sidebar:
-    st.markdown('<div class="side-h">들어볼 사람</div>', unsafe_allow_html=True)
-    modes = available_modes()
-    mode = st.segmented_control("데이터", modes, default=modes[0], label_visibility="collapsed",
-                                format_func=MODE_KO.get) or modes[0]
-    try:
-        personas = demo_personas(mode)
-    except Exception as e:  # noqa: BLE001
-        st.error(f"실데이터를 찾지 못했어요: {e}. 합성 데이터로 바꿔 주세요.")
-        st.stop()
-    labels = [p[0] for p in personas]
-    label = st.selectbox("사용자", labels, label_visibility="collapsed")
-    _, user_id, persona_sub = next(p for p in personas if p[0] == label)
+def ask(text: str, fresh: bool = False, limit: int | None = None) -> None:
+    """검색 예약. fresh=True 면 이전 조건을 이어받지 않는다 (첫 화면에서 시작하는 검색)."""
+    st.session_state.pending = (text, fresh, limit)
 
-use_llm = st.session_state.get("use_llm", False)
+
+def submit(box: str, fresh: bool) -> None:
+    text = st.session_state.get(box, "").strip()
+    if text:
+        ask(text, fresh)
+
+
+def toggle_save(track_key: str, title: str, artist: str) -> None:
+    saved = st.session_state.saved
+    if saved.pop(track_key, None) is None:
+        saved[track_key] = {"title": title, "artist": artist}
+
+
+def move(step: int) -> None:
+    st.session_state.idx += step
+
+
+def search_box(box: str, placeholder: str, button: str, fresh: bool) -> None:
+    with st.form(f"form-{box}", clear_on_submit=True):
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.text_input("검색", key=box, placeholder=placeholder, label_visibility="collapsed")
+        c2.form_submit_button(button, type="primary", width="stretch", on_click=submit, args=(box, fresh))
+
+
+# ---------------------------------------------------------------- 설정값 (설정 화면을 벗어나도 유지)
+modes = available_modes()
+cfg = st.session_state.setdefault("cfg", {"mode": modes[0], "label": None, "use_llm": False, "overall": ""})
+mode = cfg["mode"]
+try:
+    personas = demo_personas(mode)
+except Exception as e:  # noqa: BLE001
+    st.error(f"실데이터를 찾지 못했어요: {e}")
+    cfg["mode"] = "fixture"
+    st.stop()
+labels = [p[0] for p in personas]
+label = cfg["label"] if cfg["label"] in labels else labels[0]
+_, user_id, persona_sub = next(p for p in personas if p[0] == label)
+
+use_llm = cfg["use_llm"]
 concierge = get_concierge(mode, use_llm)
 if "sid" not in st.session_state:          # 브라우저 세션 id: 공유 데모에서 기억·피드백을 사람별로 나눈다
     st.session_state.sid = uuid.uuid4().hex[:10]
-    st.session_state.fb_ctx = {}
+
+
+def new_session() -> AssistantSession:
+    return concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
+
+
 key = f"{mode}|{user_id}|{use_llm}"
 if st.session_state.get("key") != key:
-    sess = concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
-    st.session_state.key = key
-    st.session_state.sess = sess
-    st.session_state.turns = [("assistant", concierge.welcome(sess))]
+    st.session_state.update(key=key, sess=new_session(),
+                            screen="settings" if st.session_state.get("screen") == "settings" else "home", turn=None, asked="", idx=0, saved={}, pending=None)
+
+if st.session_state.pending:
+    text, fresh, limit = st.session_state.pending
     st.session_state.pending = None
+    if fresh:
+        st.session_state.sess = new_session()
+    with st.spinner("HAMO가 곡을 고르는 중…"):
+        turn = concierge.handle(text, st.session_state.sess)
+    if turn.kind == "taste":
+        st.session_state.screen = "taste"
+    else:
+        st.session_state.update(screen="result", turn=turn, asked=text, idx=0, limit=limit)
 sess: AssistantSession = st.session_state.sess
+screen = st.session_state.screen
 
-card_now = concierge.taste.card(user_id) if user_id != "__new_user__" else None
-last_agents = next((t.agents for r, t in reversed(st.session_state.turns) if r == "assistant"), [])
-
-with st.sidebar:
-    st.markdown(f'<div class="profile"><div class="pf-av" style="background:{art_bg(user_id)}">{E(label[:1])}</div>'
-                f'<div><div class="pf-name">{E(label)}</div><div class="pf-sub">{E(persona_sub)}</div></div></div>',
-                unsafe_allow_html=True)
-
-    st.markdown('<div class="side-h">내 취향</div>', unsafe_allow_html=True)
-    if card_now is not None and card_now.top_tags:
-        tags = "".join(f'<span class="tag">{E(t)}</span>' for t, _ in card_now.top_tags[:6])
-        st.markdown(f'<div class="side-card">{tags}{mood_rows(card_now.mood, card_now.catalog_mood_median)}'
-                    f'<div class="pf-sub" style="margin-top:6px">취향 반영 {round(card_now.w * 100)}% · 기록 {card_now.n_valid_artist_days:,} artist-day</div></div>',
-                    unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="side-card pf-sub">기록이 없어요. 많은 사람이 오래 듣는 곡 위주로 추천해요.</div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="side-h">기억해 둔 것</div>', unsafe_allow_html=True)
-    mem_lines = MemoryAgent.describe(concierge.memory.load(sess.memory_id))
-    if mem_lines:
-        st.markdown("".join(f'<div class="mem">📌 {E(m)}</div>' for m in mem_lines), unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="pf-sub">아직 없어요. "앞으로 메탈은 빼줘"처럼 말해 보세요.</div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="side-h">이번 응답의 에이전트 흐름</div>', unsafe_allow_html=True)
-    steps = "".join(f'<div class="step {"on" if k in last_agents else ""}"><i></i><div><b>{n}</b><small>{d}</small></div></div>'
-                    for k, n, d in AGENT_LABELS)
-    st.markdown(f'<div class="side-card flow">{steps}</div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="side-h">피드백</div>', unsafe_allow_html=True)
-    fb_rows = collect_feedback()
-    n_up = sum(r["verdict"] == "👍" for r in fb_rows)
-    n_down = sum(r["verdict"] == "👎" for r in fb_rows)
-    with st.expander(f"💬 피드백 보내기 · 👍 {n_up} 👎 {n_down}"):
-        st.caption("플레이리스트 아래 👍/👎와 메모가 여기 모여요. 전체 의견을 적고 GitHub 이슈로 보내 주세요.")
-        overall = st.text_area("전체 의견", key="fb_overall", height=110, label_visibility="collapsed",
-                               placeholder="좋았던 점, 헷갈린 점, 바꿨으면 하는 점…")
-        meta = {"data": MODE_KO[mode], "persona": label, "claude": "켜짐" if use_llm else "꺼짐"}
-        body = feedback_body(meta, overall, fb_rows)
-        st.link_button("GitHub 이슈로 보내기", issue_url(body), use_container_width=True, type="primary",
-                       disabled=not (overall.strip() or fb_rows))
-        st.download_button("피드백 파일 받기 (JSON)", use_container_width=True, file_name="hamo_feedback.json",
-                           mime="application/json", disabled=not (overall.strip() or fb_rows),
-                           data=json.dumps({**meta, "overall": overall, "playlists": fb_rows,
-                                            "at": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False, indent=2))
-
-    st.markdown('<div class="side-h">설정</div>', unsafe_allow_html=True)
-    st.toggle("Claude 연결 사용", key="use_llm",
-              help="켜면 요청 해석과 설명 다듬기에 Claude 를 씁니다. 자격증명이 없거나 실패하면 규칙 기반으로 돌아가고 화면에 표시됩니다.")
-    if st.button("대화 새로 시작", use_container_width=True):
-        st.session_state.key = None
-        st.rerun()
+# ---------------------------------------------------------------- 상단 바
+nav = st.columns([5, 1.2, 1], vertical_alignment="center")
+nav[0].button("HAMO", key="logo", type="tertiary", on_click=go, args=("home",), help="첫 화면으로")
+for col, (name, target) in zip(nav[1:], (("내 취향", "taste"), ("설정", "settings"))):
+    col.button(name, key=f"nav-{name}", type="tertiary", on_click=go, args=(target,), width="stretch")
 
 
-# ---------------------------------------------------------------- 본문: 인사 배너
-h = datetime.now().hour
-greet = "좋은 아침이에요" if 5 <= h < 11 else "오후도 힘내요" if h < 17 else "오늘 하루 수고했어요" if h < 22 else "편안한 밤 보내세요"
-st.markdown(
-    f'<div class="hero"><div class="hero-top"><div class="hero-logo"><div class="eq"><span></span><span></span><span></span><span></span></div></div>'
-    f'<div><div class="hero-kicker">MUSIC CONCIERGE · 하모 · {greet}</div><h1>오늘은 어떤 음악이 필요해요?</h1></div></div>'
-    '<p>상황과 기분을 말하면 플레이리스트를 만들어 드려요. 많은 사람이 <b>처음 들은 뒤에도 몇 달씩 계속 들은 곡</b>과 '
-    '<b>내 취향</b>을 함께 보고, 왜 골랐는지 근거도 보여 드립니다.</p>'
-    '<div class="hero-pills"><span class="hero-pill">🎧 ListenBrainz 2023–2025 청취 기록</span>'
-    '<span class="hero-pill">🔁 오래 듣는 정도 × 내 취향</span><span class="hero-pill">📌 선호를 기억하는 비서</span></div></div>',
-    unsafe_allow_html=True)
+# ---------------------------------------------------------------- 화면
+def home_screen() -> None:
+    with st.container(key="hero"):                     # 첫 화면은 질문·검색·키워드만
+        st.markdown('<div class="q">어떤 음악이 듣고 싶어?</div>', unsafe_allow_html=True)
+        search_box("q_home", "상황이나 기분을 말해 주세요", "검색", True)
+        for col, query in zip(st.columns(4), KEYWORDS):
+            col.button(query, key=f"kw-{query}", type="tertiary", on_click=ask, args=(query, True), width="stretch")
+        st.markdown(wave_img(), unsafe_allow_html=True)
+    st.markdown('<div class="sec">이런 음악은 어때요?</div>', unsafe_allow_html=True)
+    for i, (col, (name, query)) in enumerate(zip(st.columns(4), MOOD_CARDS)):
+        col.button(name, key=f"mood-{i}", on_click=ask, args=(query, True, CARD_LIMIT), width="stretch")
 
 
-# ---------------------------------------------------------------- 본문: 대화
-def badges(t) -> str:
-    b = []
-    if t.prior_status == "observed" and t.S_norm >= 0.7:
-        b.append('<span class="bd keep">오래 듣는 곡</span>')
-    if t.prior_status != "observed" or (t.prior_n is not None and t.prior_n < 20):
-        b.append('<span class="bd thin">근거 적음</span>')
-    if t.tag_overlap:
-        b.append(f'<span class="bd like">취향 · {E(", ".join(t.tag_overlap[:2]))}</span>')
-    if t.is_new_track:
-        b.append('<span class="bd new">처음 듣는 곡</span>')
-    return "".join(b)
+def track_keywords(track_key: str) -> str:
+    """카탈로그의 장르 태그 (아티스트 태그 기반)."""
+    cat = get_data(mode)[0].catalog()
+    row = cat.loc[cat.track_key == track_key, "tags"]
+    tags = row.iloc[0] if len(row) else None
+    if tags is None or isinstance(tags, float):
+        return ""
+    return "".join(f'<span class="bd">#{E(str(t))}</span>' for t in list(tags)[:4])
 
 
-def render_playlist(turn: AssistantTurn, req: str | None = None):
+def result_screen() -> None:
+    turn: AssistantTurn = st.session_state.turn
     r = turn.response
-    p, spec = r.playlist, r.spec
-    ok = r.status == "ok"
-    status = {"ok": "조건 충족", "fallback": "대체 경로 포함", "unmet": "일부 미충족"}.get(r.status, r.status)
-    arts = []
-    for t in r.tracks:
-        if t.artist_name not in arts:
-            arts.append(t.artist_name)
-    arts = (arts + arts * 4)[:4]
-    cover = "".join(f'<div style="background:{art_bg(a)}">{initial(a)}</div>' for a in arts)
-    nov = "판정 불가" if p.novelty_actual is None else f"{round(p.novelty_actual * 100)}%"
-    mood = spec.mood.model_dump() if spec.mood else {}
-    gauges = "".join(
-        f'<div><div class="g-label"><span>{n}</span><span>{"" if mood.get(d) is None else f"{mood[d]:.2f}"}</span></div>'
-        f'<div class="g-bar {"none" if mood.get(d) is None else ""}"><span style="width:{(mood.get(d) or 0) * 100:.0f}%"></span></div></div>'
-        for d, n in MOOD_KO.items())
-    w = round((r.rank_summary or {}).get("w_user", 0) * 100)
-    rows = "".join(
-        f'<div class="tr"><div class="tr-n">{i}</div><div class="tr-art" style="background:{art_bg(t.artist_name)}">{initial(t.artist_name)}</div>'
-        f'<div style="min-width:0"><div class="tr-t">{E(t.title)}</div><div class="tr-a">{E(t.artist_name)}</div><div>{badges(t)}</div></div>'
-        f'<div class="tr-d">{fmt_dur(t.duration_sec)}</div></div>'
-        for i, t in enumerate(r.tracks, 1))
-    st.markdown(
-        f'<div class="pl"><div class="pl-head"><div class="cover">{cover}</div><div class="pl-meta">'
-        f'<div class="pl-kicker">PLAYLIST BY 하모</div><div class="pl-title">{E(ctx_label(spec.context))}</div>'
-        f'<div class="pl-stats"><span class="status {"ok" if ok else "warn"}">{status}</span>'
-        f'<span class="stat">⏱ {round(p.duration_actual_sec / 60)}분 / 목표 {round(p.duration_target_sec / 60)}분</span>'
-        f'<span class="stat">🎵 {len(r.tracks)}곡</span><span class="stat">✦ 처음 듣는 곡 {nov} (목표 {round(p.novelty_target * 100)}%)</span></div>'
-        f'<div class="gauges">{gauges}</div>'
-        f'<div class="g-label" style="margin-top:10px"><span>추천 점수 구성</span></div><div class="mix"><div class="p" style="width:{w}%"></div><div class="s" style="width:{100 - w}%"></div></div>'
-        f'<div class="mix-legend"><span><span class="dot" style="background:#22a06b"></span>내 취향 {w}%</span>'
-        f'<span><span class="dot" style="background:var(--ac)"></span>오래 듣는 정도 {100 - w}%</span></div>'
-        f'</div></div><div class="tracks">{rows}</div>'
-        f'<div class="pl-foot">무드 게이지는 요청에서 해석한 목표값(빗금 = 지정 안 함)이고, 점수는 확률이 아니라 후보끼리의 상대 비교예요.</div></div>',
-        unsafe_allow_html=True)
-    with st.expander("🔎 왜 이 곡들인가요? · 근거와 검사"):
-        if r.explanation:
-            st.write(r.explanation.text)
-            st.caption(f"설명 출처: {'Claude 다듬기' if r.explanation.source == 'llm' else '근거 템플릿'}")
-        st.markdown("**제약 검사**")
-        st.dataframe(pd.DataFrame([{"검사": c.name, "목표": c.target, "실제": c.actual, "통과": "✅" if c.passed else "⚠️"}
-                                   for c in p.constraints]), hide_index=True, use_container_width=True)
-        if r.fallbacks:
-            st.markdown("**대체 경로(폴백)** — 성공으로 숨기지 않고 표시합니다")
-            st.markdown("\n".join(f"- `{f}`" for f in r.fallbacks))
-        rs = r.rank_summary
-        if rs:
-            st.caption(f"정규화 {rs.get('normalization')}, 취향 상태 {rs.get('personal_status')}, w 방식 {rs.get('w_mode', '-')}")
-        if r.rejected_counts:
-            st.caption("후보에서 뺀 곡 수: " + ", ".join(f"{k} {v:,}" for k, v in r.rejected_counts.items()))
-        st.caption(f"trace: {r.request_id}")
-    rid = r.request_id
-    st.session_state.setdefault("fb_ctx", {})[rid] = {
-        "request": req or "", "title": ctx_label(spec.context), "status": status,
-        "minutes": round(p.duration_actual_sec / 60), "tracks": len(r.tracks)}
-    c1, c2 = st.columns([1, 5], vertical_alignment="center")
-    with c1:
-        st.feedback("thumbs", key=f"fb-{rid}")
-    with c2:
-        st.text_input("메모", key=f"fbm-{rid}", placeholder="이 플레이리스트에 한마디 (선택) — 사이드바 '피드백'에 모여요",
-                      label_visibility="collapsed")
+    tracks = r.tracks[:st.session_state.get("limit")] if (turn.kind in ("playlist", "memory") and r) else []
+    idx = max(0, min(st.session_state.idx, len(tracks) - 1))
+    st.session_state.idx = idx
+    head, close = st.columns([8, 1], vertical_alignment="center")
+    count = f" · {idx + 1} / {len(tracks)} · 총 {round(sum(x.duration_sec for x in tracks) / 60)}분" if tracks else ""
+    head.markdown(f'"{E(st.session_state.asked)}"{count}', unsafe_allow_html=True)
+    close.button("✕", key="close", on_click=go, args=("home",), help="첫 화면으로")
 
-
-def render_turn(role: str, turn, req: str | None = None):
-    if role == "user":
-        st.markdown(f'<div class="me"><div>{E(turn)}</div></div>', unsafe_allow_html=True)
-        return
-    with st.chat_message("assistant", avatar="🎧"):
+    if not tracks:                                     # 되묻기·기억·도움말·오류
         st.markdown(f'<div class="say">{E(turn.text)}</div>', unsafe_allow_html=True)
-        if turn.kind == "playlist" and turn.response and turn.response.tracks:
-            render_playlist(turn, req)
-        elif turn.kind == "taste" and turn.taste:
-            st.markdown(taste_html(turn.taste), unsafe_allow_html=True)
-        elif turn.kind == "memory" and turn.memory:
-            st.markdown("".join(f'<div class="mem">📌 {E(m)}</div>' for m in turn.memory), unsafe_allow_html=True)
-        elif turn.kind == "history":
-            for hst in turn.history:
-                names = ", ".join(E(t["title"]) for t in hst.get("tracks", [])[:4])
-                st.markdown(f'<div class="hist"><b>{E(ctx_label(hst["spec"].get("context")))}</b> · '
-                            f'{round(hst["result"]["duration_actual_sec"] / 60)}분 · <span class="tr-a">{names}…</span></div>',
-                            unsafe_allow_html=True)
-        if turn.agents:
-            st.markdown('<div class="agents-used">' + "".join(f"<span>{AGENT_KO.get(a, a)}</span>" for a in turn.agents) + "</div>",
-                        unsafe_allow_html=True)
+        for h in turn.history:
+            st.markdown(f'- {E(ctx_label(h["spec"].get("context")))} · {round(h["result"]["duration_actual_sec"] / 60)}분')
+        for col, s in zip(st.columns(max(1, len(turn.suggestions))), turn.suggestions):
+            col.button(s, key=f"sug-{s}", on_click=ask, args=(s,), width="stretch")
+    else:
+        if r.status == "unmet" or turn.memory:          # 미충족·기억 확인은 숨기지 않는다 (대체 경로는 아래 근거에 표시)
+            st.caption(turn.text)
+        t = tracks[idx]
+        left, mid, right = st.columns([1, 9, 1], vertical_alignment="center")
+        left.button(r"\<\<", key="prev", type="tertiary", on_click=move, args=(-1,), disabled=idx == 0, width="stretch")
+        saved = t.track_key in st.session_state.saved
+        with mid.container(key="songcard"):
+            st.button("♥" if saved else "♡", key="heart", type="tertiary", on_click=toggle_save,
+                      args=(t.track_key, t.title, t.artist_name), help="저장 해제" if saved else "저장")
+            st.markdown(f'<div class="song"><div class="cover"><div class="disc"></div><div class="art" style="background:{cover(t.artist_name)}">{initial(t.artist_name)}</div></div>'
+                        f'<div class="t">{E(t.title)}</div><div class="a">{E(t.artist_name)} · {fmt_dur(t.duration_sec)}</div>'
+                        f'{track_keywords(t.track_key)}</div>', unsafe_allow_html=True)
+        right.button(r"\>\>", key="next", type="tertiary", on_click=move, args=(1,), disabled=idx == len(tracks) - 1, width="stretch")
+
+    search_box("q_more", "더 구체적으로: 조금 더 신나게", "추가 검색", False)
 
 
-prev_user = None
-for role, turn in st.session_state.turns:
-    render_turn(role, turn, prev_user)
-    if role == "user":
-        prev_user = turn
+def saved_list() -> None:
+    st.markdown('<div class="sec">저장한 곡</div>', unsafe_allow_html=True)
+    st.caption("이번 접속에서 저장한 곡만 보여요" if st.session_state.saved else "아직 저장한 곡이 없어요")
+    for k, v in list(st.session_state.saved.items()):
+        c1, c2 = st.columns([8, 1], vertical_alignment="center")
+        c1.markdown(f'<div class="row"><div class="mini" style="background:{cover(v["artist"])}">{initial(v["artist"])}</div>'
+                    f'<div><div>{E(v["title"])}</div><div class="tr-a">{E(v["artist"])}</div></div></div>', unsafe_allow_html=True)
+        c2.button("♥", key=f"del-{k}", on_click=toggle_save, args=(k, v["title"], v["artist"]), help="저장 해제")
 
-# 마지막 비서 응답의 제안 칩
-last = next((t for r, t in reversed(st.session_state.turns) if r == "assistant"), None)
-if last is not None and last.suggestions:
-    st.markdown('<div class="chip-title">이렇게 말해 볼까요?</div>', unsafe_allow_html=True)
-    cols = st.columns(len(last.suggestions))
-    for c, s in zip(cols, last.suggestions):
-        if c.button(s, key=f"chip-{len(st.session_state.turns)}-{s}", use_container_width=True):
-            st.session_state.pending = s
-            st.rerun()
 
-text = st.chat_input("하모에게 말하기 — 예: 비 오는 퇴근길 30분, 잔잔하게")
-if st.session_state.get("pending"):
-    text, st.session_state.pending = st.session_state.pending, None
-if text:
-    st.session_state.turns.append(("user", text))
-    with st.spinner("하모가 곡을 고르는 중…"):
-        turn = concierge.handle(text, sess)
-    st.session_state.turns.append(("assistant", turn))
-    st.rerun()
+def taste_screen() -> None:
+    st.markdown("#### 내 취향")
+    saved_list()
+    card = concierge.taste.card(user_id) if user_id != "__new_user__" else None
+    st.markdown(taste_html(card), unsafe_allow_html=True)
+    st.markdown('<div class="sec">기억해 둔 선호</div>', unsafe_allow_html=True)
+    lines = MemoryAgent.describe(concierge.memory.load(sess.memory_id))
+    st.markdown("".join(f'<span class="mem">📌 {E(m)}</span>' for m in lines) if lines
+                else '<div class="tr-a">아직 없어요. "앞으로 메탈은 빼줘"처럼 말해 보세요.</div>', unsafe_allow_html=True)
 
-st.markdown(
-    '<div class="pl-foot" style="text-align:center;margin-top:28px">데이터: ListenBrainz 청취 기록 2023–2025 (CC0) · '
-    'MusicBrainz 태그·장르 (CC BY-NC-SA 3.0, 장르로 추정한 무드 포함) · 비상업 연구용 PoC</div>',
-    unsafe_allow_html=True)
+
+def keep(name: str) -> None:
+    value = st.session_state.get(f"w-{name}")
+    if value is not None:
+        st.session_state.cfg[name] = value
+
+
+def restart() -> None:
+    st.session_state.key = None
+
+
+def settings_screen() -> None:
+    st.markdown("#### 설정")
+    for name, value in (("mode", mode), ("label", label), ("use_llm", use_llm), ("overall", cfg["overall"])):
+        st.session_state.setdefault(f"w-{name}", value)
+    if st.session_state["w-label"] not in labels:
+        st.session_state["w-label"] = label
+    st.markdown('<div class="sec">들어볼 사람</div>', unsafe_allow_html=True)
+    st.segmented_control("데이터", modes, key="w-mode", on_change=keep, args=("mode",),
+                         label_visibility="collapsed", format_func=MODE_KO.get)
+    st.selectbox("사용자", labels, key="w-label", on_change=keep, args=("label",), label_visibility="collapsed")
+    st.caption(persona_sub)
+    st.toggle("Claude 연결 사용", key="w-use_llm", on_change=keep, args=("use_llm",),
+              help="켜면 요청 해석과 설명 다듬기에 Claude 를 씁니다. 자격증명이 없거나 실패하면 규칙 기반으로 돌아가고 화면에 표시됩니다.")
+    st.button("대화 새로 시작", key="restart", on_click=restart)
+
+    st.markdown('<div class="sec">피드백</div>', unsafe_allow_html=True)
+    overall = st.text_area("전체 의견", key="w-overall", on_change=keep, args=("overall",), height=110,
+                           label_visibility="collapsed", placeholder="좋았던 점, 헷갈린 점, 바꿨으면 하는 점…")
+    body = "\n".join(["## HAMO 화면 피드백", "", f"- 데이터: {MODE_KO[mode]} · 사용자: {label}", "", overall.strip()])
+    st.link_button("GitHub 이슈로 보내기", f"{FEEDBACK_REPO}/issues/new?title={quote('[피드백] HAMO 화면')}&body={quote(body[:5500])}",
+                   disabled=not overall.strip())
+
+
+{"home": home_screen, "result": result_screen, "taste": taste_screen, "settings": settings_screen}[screen]()
+
+st.markdown('<div class="foot">데이터: ListenBrainz 청취 기록 2023–2025 (CC0) · MusicBrainz 태그·장르 '
+            '(CC BY-NC-SA 3.0, 장르로 추정한 무드 포함) · 비상업 연구용 PoC</div>', unsafe_allow_html=True)
