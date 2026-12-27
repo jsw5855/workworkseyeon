@@ -12,7 +12,7 @@ from enum import IntEnum
 
 import pandas as pd
 
-from hamo.recommend.data import normalize_name
+from hamo.recommend.data import UserProfile, normalize_name
 from hamo.schemas import Mood, ParsedRequest, RequestSpec, SessionVersions
 
 
@@ -42,6 +42,8 @@ class SessionState:
     spec: RequestSpec | None = None
     cache: dict = field(default_factory=dict)            # 마지막 candidates/ranked/rank_summary/result (재실행 단계 결정용)
     snapshots: list[dict] = field(default_factory=list)  # 지난 결과는 생성 당시 snapshot 으로 보존
+    w_override: float | None = None                      # 화면의 '오래 듣는 곡 ↔ 내 취향' 조절값 (None 이면 설정값)
+    seed_profile: UserProfile | None = None              # 처음 온 사용자가 고른 아티스트로 만든 임시 취향 (데이터 프로필 대신)
 
     def summary_for_llm(self) -> dict:
         """파서에 넘기는 이전 상태 요약. ID·점수는 넣지 않는다."""

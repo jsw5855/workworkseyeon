@@ -6,6 +6,7 @@
                            ├─ forget   ─▶ MemoryAgent (삭제)
                            ├─ history  ─▶ 세션 스냅샷
                            └─ help     ─▶ BriefingAgent (인사·제안)
+    화면 버튼(문장 없이)  ─▶ RadioAgent (곡 라디오·재생목록 추천곡·처음 고를 아티스트), 가중치 조절, 아티스트 빼기
     모든 응답에는 다음 행동 제안(칩)이 붙는다 (BriefingAgent).
 
 하위 에이전트는 서로 직접 부르지 않고 Concierge 를 통해서만 이어진다. 모든 단계는 같은 trace 파일에 agent 이름과 함께 남는다.
@@ -19,13 +20,14 @@ from pathlib import Path
 
 from hamo.agent.briefing import BriefingAgent
 from hamo.agent.llm import CallBudget, LLMClient, make_default_llm
-from hamo.agent.memory import MemoryAgent
-from hamo.agent.orchestrator import DEFAULT_TRACE, Agent, AgentResponse
+from hamo.agent.memory import MemoryAgent, MemoryUpdate
+from hamo.agent.orchestrator import DEFAULT_TRACE, Agent, AgentResponse, TrackView
+from hamo.agent.radio import RadioAgent
 from hamo.agent.router import Route, RouterAgent
 from hamo.agent.state import SessionState
 from hamo.agent.taste import TasteAgent, TasteCard
 from hamo.config import PROJECT_ROOT
-from hamo.recommend.data import DataContractError, DataSource, DataUnavailableError
+from hamo.recommend.data import DataContractError, DataSource, DataUnavailableError, UserProfile
 from hamo.schemas import Mood, ParsedRequest
 from hamo.trace import Tracer
 
@@ -79,6 +81,7 @@ class ConciergeAgent:
         self.memory = MemoryAgent(settings, root)
         self.taste = TasteAgent(data, settings)
         self.briefing = BriefingAgent(settings)
+        self.radio = RadioAgent(data, settings)
         self.trace_path = Path(trace_path)
 
     # ------------------------------------------------------------------ session
@@ -158,12 +161,7 @@ class ConciergeAgent:
         said = MemoryAgent.describe(up.added)
         msg = "기억했어요. " + " / ".join(said) + ". 앞으로 추천에 계속 적용할게요."
         if sess.state.spec is not None:
-            # 같은 조건으로 다시 구성 (저장 설정이 바뀌었으므로 후보부터)
-            sess.state.cache = {}
-            parsed = ParsedRequest(intent="modify_playlist", mood=Mood(**sess.state.spec.mood.model_dump()))
-            r = self.recommender.handle("(기억 변경 후 다시 구성)", sess.state, use_llm_explain, tracer=tr,
-                                        parsed_override=parsed)
-            t = self._playlist_turn(r, route, ["router", "memory", "curator", "explainer"])
+            t = self._rebuild(sess, route, tr, use_llm_explain, "(기억 변경 후 다시 구성)", ["router", "memory", "curator", "explainer"])
             t.text = msg + " 지금 플레이리스트도 다시 만들었어요. " + t.text
             t.memory = MemoryAgent.describe(mem)
             return t
@@ -191,3 +189,101 @@ class ConciergeAgent:
         msg = (b.greeting + " 이렇게 말해 보세요: 상황과 길이('비 오는 퇴근길 30분'), 바꾸기('좀 더 신나게'), "
                "이유 묻기('왜 이 곡들이야?'), 취향 보기('내 취향 알려줘'), 기억시키기('앞으로 메탈은 빼줘').")
         return AssistantTurn("help", msg, route, suggestions=b.chips, agents=["router", "briefing"])
+
+    # ------------------------------------------------------------------ 화면 버튼 (문장 없이 바로 부르는 기능)
+    def _rebuild(self, sess, route, tr, use_llm_explain, note: str, agents: list[str]) -> AssistantTurn:
+        """지난 요청과 같은 조건으로 후보부터 다시 구성 (저장 설정·가중치·취향이 바뀌었을 때)."""
+        sess.state.cache = {}
+        parsed = ParsedRequest(intent="modify_playlist", mood=Mood(**sess.state.spec.mood.model_dump()))
+        r = self.recommender.handle(note, sess.state, use_llm_explain, tracer=tr, parsed_override=parsed)
+        return self._playlist_turn(r, route, agents)
+
+    def _button(self, sess: AssistantSession, fn, action: str) -> AssistantTurn | None:
+        tr = Tracer(self.trace_path)
+        route = Route("music", "ui", action)
+        tr.log("route", agent="concierge", intent="music", source="ui", matched=action, text_chars=0)
+        try:
+            turn = fn(tr, route)
+        except (DataUnavailableError, DataContractError) as e:
+            tr.log("done", agent="concierge", status="failed", error=str(e))
+            turn = AssistantTurn("error", f"데이터를 불러오지 못했어요: {e}", route)
+        if turn is not None:
+            sess.turns.append(turn)
+        return turn
+
+    def set_weight(self, sess: AssistantSession, w: float | None) -> AssistantTurn | None:
+        """'오래 듣는 곡 ↔ 내 취향' 조절. w=0 이면 지속률만, 1 이면 취향만. 플레이리스트가 있으면 같은 조건으로 다시 구성."""
+        sess.state.w_override = None if w is None else min(1.0, max(0.0, float(w)))
+        if sess.state.spec is None:
+            return None
+
+        def run(tr, route):
+            tr.log("weight", agent="concierge", w_override=sess.state.w_override)
+            t = self._rebuild(sess, route, tr, False, "(가중치 조절 후 다시 구성)", ["curator"])
+            if t.kind == "playlist":
+                t.text = f"'내 취향' 비중 {round(sess.state.w_override * 100) if sess.state.w_override is not None else '기본'}%로 다시 골랐어요. " + t.text
+            return t
+        return self._button(sess, run, "set_weight")
+
+    def exclude_artist(self, sess: AssistantSession, name: str, rebuild: bool = True) -> AssistantTurn:
+        """곡 카드의 '이 아티스트 빼기'. 기억에 저장하고, rebuild 이고 플레이리스트가 있으면 다시 구성."""
+        def run(tr, route):
+            mem = self.memory.apply(sess.memory_id, MemoryUpdate(added={"exclude_artist_names": [name]}))
+            sess.state.saved_settings = MemoryAgent.as_saved_settings(mem)
+            tr.log("memory", agent="memory", added={"exclude_artist_names": [name]}, source="ui")
+            msg = f"앞으로 {name}의 곡은 빼고 추천할게요."
+            if sess.state.spec is None or not rebuild:
+                return AssistantTurn("memory", msg, route, memory=MemoryAgent.describe(mem), agents=["memory"])
+            t = self._rebuild(sess, route, tr, False, "(아티스트 제외 후 다시 구성)", ["memory", "curator"])
+            t.text = msg + " " + t.text
+            t.memory = MemoryAgent.describe(mem)
+            return t
+        return self._button(sess, run, "exclude_artist")
+
+    def _exclusions(self, sess: AssistantSession) -> dict:
+        ss = sess.state.saved_settings
+        return {"exclude_tags": ss.get("exclude_tags", []), "exclude_artist_names": ss.get("exclude_artist_names", [])}
+
+    def radio_from_track(self, sess: AssistantSession, track_key: str, n: int = 10) -> AssistantTurn:
+        """곡 라디오: 이 곡과 비슷한 곡."""
+        def run(tr, route):
+            tracks, basis = self.radio.from_track(track_key, n=n, **self._exclusions(sess))
+            tr.log("radio", agent="radio", seed=track_key, basis=basis, n=len(tracks),
+                   selected_ids=[t.track_key for t in tracks])
+            if not tracks:
+                return AssistantTurn("error", "이 곡에서 시작할 비슷한 곡을 찾지 못했어요.", route, agents=["radio"])
+            why = {"tag": "장르 태그가 비슷한 아티스트", "mood": "분위기(장르로 추정)가 가까운 곡",
+                   "sustain": "오래 사랑받는 곡"}[basis]
+            r = AgentResponse(request_id=tr.request_id, status="ok", tracks=tracks, trace_path=str(self.trace_path))
+            return AssistantTurn("playlist", f"'{tracks[0].title}'에서 시작하는 라디오예요. {why} 위주로 {len(tracks) - 1}곡을 이었어요.",
+                                 route, response=r, agents=["radio"])
+        return self._button(sess, run, "radio")
+
+    def suggest_for(self, sess: AssistantSession, track_keys: list[str], mood_center: dict | None = None,
+                    n: int = 5) -> list[TrackView]:
+        """재생목록 아래 추천곡: 담긴 곡의 아티스트와 비슷하고 (분위기 목록이면) 그 분위기에 가까운 곡."""
+        cat = self.data.catalog()
+        artists = list(cat.loc[cat["track_key"].isin(track_keys), "artist_key"].astype(str).unique())
+        vec = self.radio.seed_vec(artists) if artists else None
+        if vec is None:                     # 빈 목록: 내 취향 벡터에서 시작 (없으면 지속률 순)
+            prof = sess.state.seed_profile or self.data.profile(sess.user_id)
+            vec = None if prof is None else prof.profile_vec
+        return self.radio.recommend(vec, n=n, mood_center=mood_center, mood_keep=0.15, exclude_track_keys=set(track_keys),
+                                    exclude_artist_keys=set(artists), **self._exclusions(sess))
+
+    def starter_artists(self) -> list[dict]:
+        return self.radio.starter_artists()
+
+    def seed_taste(self, sess: AssistantSession, artist_keys: list[str]) -> bool:
+        """처음 온 사용자가 고른 아티스트로 임시 취향을 만든다. 만들 수 없으면 False."""
+        tags = self.data.tag_space()
+        vec = self.radio.seed_vec(artist_keys)
+        if vec is None or tags is None:
+            return False
+        sess.state.seed_profile = UserProfile(
+            user_id=sess.user_id, as_of=sess.state.as_of, n_valid_artist_days=len(artist_keys), profile_vec=vec,
+            tag_vocab_version=tags.version, profile_version="seed_artists_v1", coverage=None)
+        sess.state.profile_version = "seed_artists_v1"
+        sess.state.cache = {}
+        Tracer(self.trace_path).log("seed_taste", agent="radio", n_artists=len(artist_keys))
+        return True

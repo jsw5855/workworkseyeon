@@ -4,8 +4,10 @@
     uv run streamlit run app/hamo_app.py
 
 화면 구성 (한 번에 한 화면)
-  상단 바: HAMO(홈) · 내 취향 · 설정
-  홈: 질문 + 검색창 + 키워드 / 결과: 한 곡씩 + 저장 + 추가 검색 / 내 취향(저장한 곡 포함) / 설정
+  상단 바: HAMO(홈) · 내 취향 · 재생목록 · 설정
+  홈: 질문 + 검색창 + 키워드 (처음 온 사용자는 좋아하는 아티스트 고르기)
+  결과: 한 곡씩 + 저장 + 재생목록에 담기 · 비슷한 곡(라디오) · 아티스트 빼기 + '오래 사랑받는 곡 ↔ 내 취향' 조절 + 추가 검색
+  내 취향(저장한 곡·기억 포함) / 재생목록(분위기별, 목록마다 어울리는 곡 추천) / 설정
 백엔드는 hamo.agent.concierge.ConciergeAgent 하나만 부른다 (UI 는 계산을 하지 않는다).
 """
 
@@ -126,6 +128,15 @@ button:disabled { opacity:.35; }
 .pl-row .d { color:var(--mute); font-size:.8rem; }
 .pick { font-size:.72rem; color:#10140f; background:var(--ac); border-radius:999px; padding:1px 7px; margin-left:6px; }
 [data-testid="stPopover"] button { border-radius:10px; }
+.st-key-wbox { background:var(--card); border-radius:14px; padding:12px 18px 0; margin:0 0 12px; }
+.wlab { display:flex; justify-content:space-between; font-size:.8rem; color:var(--mute); }
+.wlab b { color:var(--ink); font-weight:600; }
+.st-key-wbox [data-testid="stSliderTickBar"] { display:none; }
+.st-key-onb { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 10px; margin:6px 0 10px; }
+.st-key-onb button[kind="pillsActive"] { background:var(--ac) !important; border-color:var(--ac) !important; }
+.st-key-onb button[kind="pillsActive"] p { color:#10140f !important; font-weight:600; }
+.onb-t { font-size:1.05rem; font-weight:600; color:var(--ink); margin-bottom:4px; }
+.sug-h { display:flex; align-items:baseline; gap:10px; }
 .foot { text-align:center; font-size:.7rem; color:#5f645e; margin-top:36px; }
 </style>
 """
@@ -363,27 +374,66 @@ if "sid" not in st.session_state:          # 브라우저 세션 id: 공유 데�
     st.session_state.sid = uuid.uuid4().hex[:10]
 
 
-def new_session() -> AssistantSession:
-    return concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
+def new_session(prev: AssistantSession | None = None) -> AssistantSession:
+    s_ = concierge.start(user_id, memory_scope=None if mode == "real" else st.session_state.sid)
+    if prev is not None:                    # 새 검색이어도 화면에서 정한 가중치·처음 고른 취향은 이어 간다
+        s_.state.w_override = prev.state.w_override
+        if prev.state.seed_profile is not None:
+            s_.state.seed_profile = prev.state.seed_profile
+            s_.state.profile_version = prev.state.profile_version
+    return s_
+
+
+DEFAULT_W = float(get_data(mode)[1]["personal"].get("fixed_w") or 0.5)
+W_STEPS = [0.0, 0.25, 0.5, 0.75, 1.0]
 
 
 key = f"{mode}|{user_id}|{use_llm}"
 if st.session_state.get("key") != key:
     st.session_state.update(key=key, sess=new_session(),
                             screen="settings" if st.session_state.get("screen") == "settings" else "home", turn=None, asked="", idx=0, saved={}, pending=None,
-                            playlists=new_playlists(), pl_open=None)
+                            playlists=new_playlists(), pl_open=None, action=None, w_slider=DEFAULT_W, seed_names=[],
+                            onb_skip=False, onb_pick=[], sug_cache={})
 
 if st.session_state.pending:
     text, fresh, limit = st.session_state.pending
     st.session_state.pending = None
     if fresh:
-        st.session_state.sess = new_session()
+        st.session_state.sess = new_session(st.session_state.sess)
     with st.spinner("HAMO가 곡을 고르는 중…"):
         turn = concierge.handle(text, st.session_state.sess)
     if turn.kind == "taste":
         st.session_state.screen = "taste"
     else:
         st.session_state.update(screen="result", turn=turn, asked=text, idx=0, limit=limit)
+
+
+def act(name: str, arg=None) -> None:
+    """화면 버튼 동작 예약 (문장 없이 에이전트 기능을 바로 부른다)."""
+    st.session_state.action = (name, arg)
+
+
+if st.session_state.get("action"):
+    name_, arg_ = st.session_state.action
+    st.session_state.action = None
+    s_ = st.session_state.sess
+    upd: dict = {}
+    with st.spinner("HAMO가 다시 고르는 중…"):
+        if name_ == "weight":
+            turn = concierge.set_weight(s_, arg_)
+        elif name_ == "radio":
+            turn = concierge.radio_from_track(s_, arg_[0])
+            upd = {"asked": f"📻 {arg_[1]} 라디오", "limit": None}
+        else:                                        # exclude: (아티스트, 라디오 시작 곡 | None)
+            artist, seed = arg_
+            turn = concierge.exclude_artist(s_, artist, rebuild=seed is None)
+            if seed is not None and seed[2] != artist:      # 라디오 화면이면 같은 곡에서 라디오를 다시
+                t2 = concierge.radio_from_track(s_, seed[0])
+                t2.text, t2.memory = turn.text + " " + t2.text, turn.memory
+                turn = t2
+    if turn is not None:
+        st.session_state.update(screen="result", turn=turn, idx=0, **upd)
+
 sess: AssistantSession = st.session_state.sess
 screen = st.session_state.screen
 
@@ -395,12 +445,54 @@ for col, (name, target) in zip(nav[1:], (("내 취향", "taste"), ("재생목록
 
 
 # ---------------------------------------------------------------- 화면
+def seed_pick() -> None:
+    keys = list(st.session_state.get("onb_pick") or [])
+    names = {a["artist_key"]: a["name"] for a in concierge.starter_artists()}
+    if concierge.seed_taste(st.session_state.sess, keys):
+        st.session_state.seed_names = [names.get(k, k) for k in keys]
+        st.session_state.w_slider = st.session_state.sess.state.w_override if st.session_state.sess.state.w_override is not None else DEFAULT_W
+
+
+def reset_seed() -> None:
+    s_ = st.session_state.sess
+    s_.state.seed_profile, s_.state.profile_version, s_.state.cache = None, None, {}
+    st.session_state.update(seed_names=[], onb_pick=[], onb_skip=False)
+
+
+def onboarding() -> None:
+    """처음 온 사용자: 좋아하는 아티스트를 골라 첫 취향을 만든다 (고른 아티스트들의 장르 태그 평균)."""
+    if sess.state.seed_profile is not None:
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.markdown(f'<div class="tr-a">고른 아티스트로 취향을 만들었어요: {E(", ".join(st.session_state.seed_names))}</div>',
+                    unsafe_allow_html=True)
+        c2.button("다시 고르기", key="onb-redo", type="tertiary", on_click=reset_seed)
+        return
+    if st.session_state.get("onb_skip"):
+        st.button("좋아하는 아티스트 고르기", key="onb-open", type="tertiary", on_click=lambda: st.session_state.update(onb_skip=False))
+        return
+    opts = {a["artist_key"]: a for a in concierge.starter_artists()}
+    if not opts:
+        return
+    with st.container(key="onb"):
+        st.markdown('<div class="onb-t">처음이시네요! 좋아하는 아티스트를 3명 이상 골라 주세요</div>'
+                    '<div class="tr-a">고른 아티스트의 장르로 첫 취향을 만들어요. 건너뛰면 오래 사랑받는 곡 위주로 추천해요.</div>',
+                    unsafe_allow_html=True)
+        st.pills("아티스트", list(opts), key="onb_pick", selection_mode="multi", label_visibility="collapsed",
+                 format_func=lambda k: opts[k]["name"])
+        n = len(st.session_state.get("onb_pick") or [])
+        c1, c2 = st.columns([3, 1])
+        c1.button(f"이 취향으로 시작 ({n}명 선택)", key="onb-go", type="primary", disabled=n < 3, on_click=seed_pick, width="stretch")
+        c2.button("건너뛰기", key="onb-skip", on_click=lambda: st.session_state.update(onb_skip=True), width="stretch")
+
+
 def home_screen() -> None:
     with st.container(key="hero"):                     # 첫 화면은 질문·검색·키워드만
         st.markdown('<div class="q">어떤 음악이 듣고 싶어?</div>', unsafe_allow_html=True)
         search_box("q_home", "상황이나 기분을 말해 주세요", "검색", True)
         for col, query in zip(st.columns(4), KEYWORDS):
             col.button(query, key=f"kw-{query}", type="tertiary", on_click=ask, args=(query, True), width="stretch")
+        if user_id == "__new_user__":
+            onboarding()
         st.markdown(wave_img(), unsafe_allow_html=True)
     st.markdown('<div class="sec">이런 음악은 어때요?</div>', unsafe_allow_html=True)
     for i, (col, (name, query)) in enumerate(zip(st.columns(4), MOOD_CARDS)):
@@ -417,6 +509,18 @@ def track_keywords(track_key: str) -> str:
     return "".join(f'<span class="bd">#{E(str(t))}</span>' for t in list(tags)[:4])
 
 
+def weight_box(r) -> None:
+    """'오래 사랑받는 곡 ↔ 내 취향' 조절 (가중치 w). 움직이면 같은 조건으로 다시 고른다."""
+    ok = r.rank_summary.get("personal_status") == "ok"
+    with st.container(key="wbox"):
+        st.markdown('<div class="wlab"><span>◀ <b>오래 사랑받는 곡</b> (많은 사람이 계속 듣는)</span>'
+                    '<span><b>내 취향</b> (내가 듣던 장르) ▶</span></div>', unsafe_allow_html=True)
+        st.select_slider("추천 기준", W_STEPS, key="w_slider", label_visibility="collapsed", disabled=not ok,
+                         format_func=lambda v: f"취향 {round(v * 100)}%", on_change=lambda: act("weight", st.session_state.w_slider))
+        if not ok:
+            st.caption("들은 기록이 없어 지금은 오래 사랑받는 곡 기준으로만 골라요. 처음 온 사용자는 홈에서 좋아하는 아티스트를 고르면 조절할 수 있어요.")
+
+
 def result_screen() -> None:
     turn: AssistantTurn = st.session_state.turn
     r = turn.response
@@ -425,7 +529,8 @@ def result_screen() -> None:
     st.session_state.idx = idx
     head, close = st.columns([8, 1], vertical_alignment="center")
     count = f" · {idx + 1} / {len(tracks)} · 총 {round(sum(x.duration_sec for x in tracks) / 60)}분" if tracks else ""
-    head.markdown(f'"{E(st.session_state.asked)}"{count}', unsafe_allow_html=True)
+    asked = st.session_state.asked
+    head.markdown(f'{E(asked) if asked.startswith("📻") else chr(34) + E(asked) + chr(34)}{count}', unsafe_allow_html=True)
     close.button("✕", key="close", on_click=go, args=("home",), help="첫 화면으로")
 
     if not tracks:                                     # 되묻기·기억·도움말·오류
@@ -435,8 +540,10 @@ def result_screen() -> None:
         for col, s in zip(st.columns(max(1, len(turn.suggestions))), turn.suggestions):
             col.button(s, key=f"sug-{s}", on_click=ask, args=(s,), width="stretch")
     else:
-        if r.status == "unmet" or turn.memory:          # 미충족·기억 확인은 숨기지 않는다 (대체 경로는 아래 근거에 표시)
+        if r.status == "unmet" or turn.memory or r.spec is None:   # 미충족·기억 확인·라디오 설명은 숨기지 않는다
             st.caption(turn.text)
+        if r.spec is not None:
+            weight_box(r)
         t = tracks[idx]
         left, mid, right = st.columns([1, 9, 1], vertical_alignment="center")
         left.button(r"\<\<", key="prev", type="tertiary", on_click=move, args=(-1,), disabled=idx == 0, width="stretch")
@@ -449,7 +556,14 @@ def result_screen() -> None:
                         f'{track_keywords(t.track_key)}</div>', unsafe_allow_html=True)
         right.button(r"\>\>", key="next", type="tertiary", on_click=move, args=(1,), disabled=idx == len(tracks) - 1, width="stretch")
         with mid:
-            add_to_playlist(t)
+            seed = None if r.spec is not None else (tracks[0].track_key, tracks[0].title, tracks[0].artist_name)
+            a1, a2, a3 = st.columns([1.35, 1, 1.15])
+            with a1:
+                add_to_playlist(t)
+            a2.button("📻 비슷한 곡", key="radio", on_click=act, args=("radio", (t.track_key, t.title)), width="stretch",
+                      help="이 곡에서 시작하는 라디오: 장르 태그가 비슷한 아티스트의 곡을 이어요")
+            a3.button("🚫 가수 빼기", key="excl", on_click=act, args=("exclude", (t.artist_name, seed)), width="stretch",
+                      help=f"앞으로 {t.artist_name}의 곡은 추천하지 않아요 ('내 취향'에서 기억을 지울 수 있어요)")
 
     search_box("q_more", "더 구체적으로: 조금 더 신나게", "추가 검색", False)
 
@@ -600,16 +714,42 @@ def playlist_detail(name: str) -> None:
     if p.get("mood") not in PLAYLIST_MOODS or p.get("mood") != name:
         b2.button("재생목록 삭제", key="pl-del", width="stretch", on_click=delete_pl, args=(name,))
     if not p["tracks"]:
-        st.markdown('<div class="tr-a" style="margin-top:18px">아직 곡이 없어요. 추천 화면의 곡 카드 아래 '
+        st.markdown('<div class="tr-a" style="margin-top:18px">아직 곡이 없어요. 아래 추천곡을 담거나, 추천 화면의 곡 카드 아래 '
                     '"＋ 재생목록에 담기"로 넣어 보세요.</div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="sec">곡</div>', unsafe_allow_html=True)
+        for i, (k, v) in enumerate(list(p["tracks"].items()), 1):
+            c1, c2 = st.columns([10, 1], vertical_alignment="center")
+            c1.markdown(f'<div class="pl-row"><span class="n">{i}</span><div class="mini" style="background:{cover(v["artist"])}">'
+                        f'{initial(v["artist"])}</div><div><div>{E(v["title"])}</div><div class="tr-a">{E(v["artist"])}</div></div>'
+                        f'<span class="d">{fmt_dur(v["dur"]) if v["dur"] else ""}</span></div>', unsafe_allow_html=True)
+            c2.button("✕", key=f"pl-rm-{i}", type="tertiary", on_click=remove_from_pl, args=(name, k), help="재생목록에서 빼기")
+    pl_suggestions(name, p)
+
+
+def pl_suggestions(name: str, p: dict) -> None:
+    """목록 아래 '어울리는 곡': 담긴 곡의 아티스트와 장르가 비슷하고, 분위기 목록이면 그 분위기에 가까운 곡."""
+    keys = list(p["tracks"])
+    mood_ = p.get("mood") if p.get("mood") in PLAYLIST_MOODS else None
+    ck = (key, name, tuple(keys), tuple(sorted(sess.state.saved_settings.get("exclude_artist_names", []))),
+          sess.state.seed_profile is not None)
+    cache = st.session_state.setdefault("sug_cache", {})
+    if ck not in cache:
+        cache.clear()
+        cache[ck] = concierge.suggest_for(sess, keys, PLAYLIST_MOODS[mood_][1] if mood_ else None, n=5)
+    sugs = cache[ck]
+    if not sugs:
         return
-    st.markdown('<div class="sec">곡</div>', unsafe_allow_html=True)
-    for i, (k, v) in enumerate(list(p["tracks"].items()), 1):
+    basis = "담긴 곡과 장르가 비슷한" if keys else ("내 취향에 맞는" if (sess.state.seed_profile or user_id != "__new_user__") else "오래 사랑받는")
+    st.markdown(f'<div class="sec">이 목록에 어울리는 곡 · {basis} 곡{f", {mood_} 분위기" if mood_ else ""}</div>',
+                unsafe_allow_html=True)
+    for i, t in enumerate(sugs):
+        info = {"key": t.track_key, "title": t.title, "artist": t.artist_name, "dur": int(t.duration_sec)}
         c1, c2 = st.columns([10, 1], vertical_alignment="center")
-        c1.markdown(f'<div class="pl-row"><span class="n">{i}</span><div class="mini" style="background:{cover(v["artist"])}">'
-                    f'{initial(v["artist"])}</div><div><div>{E(v["title"])}</div><div class="tr-a">{E(v["artist"])}</div></div>'
-                    f'<span class="d">{fmt_dur(v["dur"]) if v["dur"] else ""}</span></div>', unsafe_allow_html=True)
-        c2.button("✕", key=f"pl-rm-{i}", type="tertiary", on_click=remove_from_pl, args=(name, k), help="재생목록에서 빼기")
+        c1.markdown(f'<div class="pl-row"><span class="n">＋</span><div class="mini" style="background:{cover(t.artist_name)}">'
+                    f'{initial(t.artist_name)}</div><div><div>{E(t.title)}</div><div class="tr-a">{E(t.artist_name)}</div></div>'
+                    f'<span class="d">{fmt_dur(t.duration_sec)}</span></div>', unsafe_allow_html=True)
+        c2.button("담기", key=f"pl-sug-{i}", type="tertiary", on_click=toggle_in_playlist, args=(name, info), help="이 재생목록에 담기")
 
 
 def playlists_screen() -> None:
@@ -642,11 +782,23 @@ def taste_screen() -> None:
     st.markdown("#### 내 취향")
     saved_list()
     card = concierge.taste.card(user_id) if user_id != "__new_user__" else None
-    st.markdown(taste_html(card), unsafe_allow_html=True)
+    if card is None and st.session_state.get("seed_names"):
+        st.markdown('<div class="sec">처음에 고른 아티스트</div>' + "".join(f'<span class="tag lg">{E(n)}</span>'
+                    for n in st.session_state.seed_names), unsafe_allow_html=True)
+    else:
+        st.markdown(taste_html(card), unsafe_allow_html=True)
     st.markdown('<div class="sec">기억해 둔 선호</div>', unsafe_allow_html=True)
     lines = MemoryAgent.describe(concierge.memory.load(sess.memory_id))
     st.markdown("".join(f'<span class="mem">📌 {E(m)}</span>' for m in lines) if lines
-                else '<div class="tr-a">아직 없어요. "앞으로 메탈은 빼줘"처럼 말해 보세요.</div>', unsafe_allow_html=True)
+                else '<div class="tr-a">아직 없어요. "앞으로 메탈은 빼줘"처럼 말하거나 곡 카드의 "아티스트 빼기"를 눌러 보세요.</div>',
+                unsafe_allow_html=True)
+    if lines:
+        st.button("기억 모두 지우기", key="mem-forget", on_click=forget_memory)
+
+
+def forget_memory() -> None:
+    concierge.memory.forget(sess.memory_id)
+    sess.state.saved_settings, sess.state.cache = {}, {}
 
 
 def keep(name: str) -> None:

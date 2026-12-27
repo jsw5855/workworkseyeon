@@ -52,16 +52,18 @@ class CuratorAgent:
         return DataBundle(
             catalog=self.data.catalog(), prior=self.data.artist_prior(), mu=self.data.global_mu(),
             tags=self.data.tag_space(),
-            profile=self.data.profile(state.user_id, None if state.as_of == "unspecified" else state.as_of),
+            profile=state.seed_profile or self.data.profile(state.user_id, None if state.as_of == "unspecified" else state.as_of),
         )
 
-    def _fixed_w(self) -> float | None:
+    def _fixed_w(self, state: SessionState | None = None) -> float | None:
+        if state is not None and state.w_override is not None:      # 화면에서 사용자가 직접 정한 w
+            return float(state.w_override)
         p = self.s["personal"]
         return float(p["fixed_w"]) if p.get("mode") == "fixed" else None
 
-    def _artist_priority(self, b: DataBundle) -> dict[str, float] | None:
+    def _artist_priority(self, b: DataBundle, state: SessionState | None = None) -> dict[str, float] | None:
         """후보 풀 상한용 개인 취향 점수 (모든 아티스트와의 cosine). 프로필을 쓸 수 없으면 None."""
-        _, _, st = personal_weight(b.profile, b.tags, float(self.s["personal"]["k"]), self._fixed_w())
+        _, _, st = personal_weight(b.profile, b.tags, float(self.s["personal"]["k"]), self._fixed_w(state))
         if st != "ok" or not isinstance(b.tags.artist_vecs, SparseArtistVecs):
             return None
         return b.tags.artist_vecs.cosine_all(b.profile.profile_vec)
@@ -76,13 +78,13 @@ class CuratorAgent:
         for _ in range(2):
             if not reuse:
                 cands = search_candidates(spec, b.catalog, s["candidates"], s["tolerance_sec"],
-                                          exclude_tags=exclude_tags, artist_priority=self._artist_priority(b))
+                                          exclude_tags=exclude_tags, artist_priority=self._artist_priority(b, state))
                 tr.log("candidates", agent=self.name, status=cands.status.value, n=len(cands.candidates),
                        rejected_counts=cands.rejected_counts, relaxations=cands.relaxations,
                        exclude_tags=exclude_tags, pool_duration_sec=sum(c.duration_sec for c in cands.candidates))
                 ranked, rsum = score_and_rank(cands, b.catalog, b.prior, b.mu, b.profile, b.tags,
                                               float(s["personal"]["k"]), s["ranking"]["normalization"],
-                                              s["config_version"], fixed_w=self._fixed_w())
+                                              s["config_version"], fixed_w=self._fixed_w(state))
                 tr.log("rank", agent=self.name, **rsum, status=ranked.status.value, n=len(ranked.items),
                        top=[{k: getattr(x, k) for k in ("track_key", "artist_key", "S_raw", "P_raw", "M_raw", "S_norm",
                                                         "P_norm", "w", "R", "prior_support", "reason")}
