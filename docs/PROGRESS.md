@@ -98,6 +98,7 @@ uv run streamlit run app/hamo_app.py
 | [DATA_GUIDE.md](DATA_GUIDE.md) | 팀원용 데이터 안내 |
 | [w2_results.md](w2_results.md) · [w3_results.md](w3_results.md) · [w4_results.md](w4_results.md) | 단계별 결과 해설 |
 | [agent_backend.md](agent_backend.md) | 에이전트 구조 |
+| [PRESENTATION.md](PRESENTATION.md) | 발표 슬라이드 구성, 시연 순서, 예상 질문 |
 
 ## 6. 남은 일
 
