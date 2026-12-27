@@ -110,6 +110,22 @@ button:disabled { opacity:.35; }
 .mix-legend { font-size:.74rem; color:var(--mute); margin-top:4px; display:flex; gap:12px; }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
 .mem { display:inline-block; font-size:.82rem; padding:5px 11px; margin:3px 4px 3px 0; border-radius:8px; background:var(--ac-soft); color:var(--ac); }
+/* 재생목록 */
+.pl-card { border-radius:14px; background:var(--card); padding:16px; margin-bottom:6px; }
+.pl-cover { width:100%; aspect-ratio:1/1; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; overflow:hidden; gap:2px; margin-bottom:12px; }
+.pl-cover > div { display:flex; align-items:center; justify-content:center; font-size:1.3rem; font-weight:600; color:#10140f; }
+.pl-cover.empty { display:flex; align-items:center; justify-content:center; background:var(--ac-soft); color:var(--ac); font-size:2.2rem; }
+.pl-name { font-size:1.02rem; font-weight:600; color:var(--ink); }
+.pl-sub { color:var(--mute); font-size:.78rem; margin-top:3px; word-break:keep-all; min-height:2.4em; }
+.pl-cover.one { display:flex; align-items:center; justify-content:center; font-size:2.6rem; font-weight:600; color:#10140f; }
+.pl-head { display:flex; gap:18px; align-items:center; margin:6px 0 10px; }
+.pl-head .pl-cover { width:120px; flex:none; margin:0; }
+.pl-head h3 { margin:0; color:var(--ink); }
+.pl-row { display:grid; grid-template-columns:28px 44px 1fr auto; gap:12px; align-items:center; }
+.pl-row .n { color:var(--mute); font-size:.8rem; text-align:right; }
+.pl-row .d { color:var(--mute); font-size:.8rem; }
+.pick { font-size:.72rem; color:#10140f; background:var(--ac); border-radius:999px; padding:1px 7px; margin-left:6px; }
+[data-testid="stPopover"] button { border-radius:10px; }
 .foot { text-align:center; font-size:.7rem; color:#5f645e; margin-top:36px; }
 </style>
 """
@@ -273,12 +289,30 @@ CARD_LIMIT = 5                                         # "이런 음악은 어�
 COVERS = ["#A9BFA8", "#8FA595", "#B9C4B2", "#7F9488"]
 
 
+# 분위기별 재생목록: 이름 → (설명, 분위기 중심값, "더 찾기" 검색어).
+# 중심값은 카탈로그 무드(장르 태그 기반 추정)를 표준화한 값(평균 0, 표준편차 1) 기준. 원래 값은 0.5 근처에 몰려 있어서
+# 그대로 쓰면 대부분 한 목록으로 쏠린다. 데모 카탈로그 기준 분포: 집중 33% · 잔잔한 22% · 운동 21% · 신나는 18% · 새벽 감성 6%.
+PLAYLIST_MOODS: dict[str, tuple[str, dict[str, float], str]] = {
+    "잔잔한": ("조용하고 부드러운 곡", {"valence": 0.0, "energy": -1.2, "acousticness": 1.2}, "잔잔한 어쿠스틱 30분"),
+    "신나는": ("밝고 에너지 있는 곡", {"valence": 1.2, "energy": 0.8, "acousticness": -0.5}, "밝고 신나게 30분"),
+    "집중": ("튀지 않고 흐름이 이어지는 곡", {"valence": -0.2, "energy": 0.0, "acousticness": 0.0}, "집중 30분"),
+    "새벽 감성": ("어둡고 차분한 곡", {"valence": -1.2, "energy": -0.6, "acousticness": 0.3}, "잠들기 전 어둡고 잔잔하게 30분"),
+    "운동": ("빠르고 힘 있는 곡", {"valence": 0.0, "energy": 1.3, "acousticness": -0.8}, "운동 30분"),
+}
+NO_MOOD = "분위기 지정 안 함"
+
+
+def new_playlists() -> dict:
+    return {name: {"mood": name, "tracks": {}} for name in PLAYLIST_MOODS}
+
+
 def cover(s: str) -> str:
     return COVERS[hue(s) % len(COVERS)]
 
 
 def go(screen: str) -> None:
     st.session_state.screen = screen
+    st.session_state.pl_open = None
 
 
 def ask(text: str, fresh: bool = False, limit: int | None = None) -> None:
@@ -336,7 +370,8 @@ def new_session() -> AssistantSession:
 key = f"{mode}|{user_id}|{use_llm}"
 if st.session_state.get("key") != key:
     st.session_state.update(key=key, sess=new_session(),
-                            screen="settings" if st.session_state.get("screen") == "settings" else "home", turn=None, asked="", idx=0, saved={}, pending=None)
+                            screen="settings" if st.session_state.get("screen") == "settings" else "home", turn=None, asked="", idx=0, saved={}, pending=None,
+                            playlists=new_playlists(), pl_open=None)
 
 if st.session_state.pending:
     text, fresh, limit = st.session_state.pending
@@ -353,9 +388,9 @@ sess: AssistantSession = st.session_state.sess
 screen = st.session_state.screen
 
 # ---------------------------------------------------------------- 상단 바
-nav = st.columns([5, 1.2, 1], vertical_alignment="center")
+nav = st.columns([5, 1.2, 1.3, 1], vertical_alignment="center")
 nav[0].button("HAMO", key="logo", type="tertiary", on_click=go, args=("home",), help="첫 화면으로")
-for col, (name, target) in zip(nav[1:], (("내 취향", "taste"), ("설정", "settings"))):
+for col, (name, target) in zip(nav[1:], (("내 취향", "taste"), ("재생목록", "playlists"), ("설정", "settings"))):
     col.button(name, key=f"nav-{name}", type="tertiary", on_click=go, args=(target,), width="stretch")
 
 
@@ -413,6 +448,8 @@ def result_screen() -> None:
                         f'<div class="t">{E(t.title)}</div><div class="a">{E(t.artist_name)} · {fmt_dur(t.duration_sec)}</div>'
                         f'{track_keywords(t.track_key)}</div>', unsafe_allow_html=True)
         right.button(r"\>\>", key="next", type="tertiary", on_click=move, args=(1,), disabled=idx == len(tracks) - 1, width="stretch")
+        with mid:
+            add_to_playlist(t)
 
     search_box("q_more", "더 구체적으로: 조금 더 신나게", "추가 검색", False)
 
@@ -425,6 +462,180 @@ def saved_list() -> None:
         c1.markdown(f'<div class="row"><div class="mini" style="background:{cover(v["artist"])}">{initial(v["artist"])}</div>'
                     f'<div><div>{E(v["title"])}</div><div class="tr-a">{E(v["artist"])}</div></div></div>', unsafe_allow_html=True)
         c2.button("♥", key=f"del-{k}", on_click=toggle_save, args=(k, v["title"], v["artist"]), help="저장 해제")
+
+
+# ---------------------------------------------------------------- 재생목록
+def track_mood(track_key: str) -> dict[str, float]:
+    """카탈로그의 곡 무드(장르 태그 기반 추정). 없으면 빈 dict."""
+    cat = get_data(mode)[0].catalog()
+    row = cat.loc[cat.track_key == track_key]
+    if not len(row):
+        return {}
+    out = {}
+    for d in MOOD_KO:
+        v = row.iloc[0].get(d) if d in row.columns else None
+        if v is not None and not (isinstance(v, float) and math.isnan(v)):
+            out[d] = float(v)
+    return out
+
+
+@st.cache_data(show_spinner=False)
+def mood_stats(mode_: str) -> dict[str, tuple[float, float]]:
+    """카탈로그 무드 차원별 (평균, 표준편차)."""
+    cat = get_data(mode_)[0].catalog()
+    out = {}
+    for d in MOOD_KO:
+        if d in cat.columns:
+            col = pd.to_numeric(cat[d], errors="coerce").dropna()
+            if len(col) > 1 and col.std() > 0:
+                out[d] = (float(col.mean()), float(col.std()))
+    return out
+
+
+def suggest_playlist(track_key: str) -> str | None:
+    """곡 무드(표준화)와 가장 가까운 분위기 재생목록 (무드 정보가 없으면 None)."""
+    stats = mood_stats(mode)
+    m = {d: (v - stats[d][0]) / stats[d][1] for d, v in track_mood(track_key).items() if d in stats}
+    if not m:
+        return None
+    def dist(name: str) -> float:
+        c = PLAYLIST_MOODS[name][1]
+        return sum((m[d] - c[d]) ** 2 for d in m)
+    return min(PLAYLIST_MOODS, key=dist)
+
+
+def toggle_in_playlist(name: str, t: dict) -> None:
+    tracks = st.session_state.playlists[name]["tracks"]
+    if tracks.pop(t["key"], None) is None:
+        tracks[t["key"]] = {"title": t["title"], "artist": t["artist"], "dur": t["dur"]}
+
+
+def make_playlist(name_box: str, mood_box: str, track: dict | None = None) -> None:
+    name = st.session_state.get(name_box, "").strip()[:30]
+    if not name:
+        return
+    pls = st.session_state.playlists
+    if name not in pls:
+        mood_name = st.session_state.get(mood_box) if mood_box else None
+        pls[name] = {"mood": mood_name if mood_name in PLAYLIST_MOODS else None, "tracks": {}}
+    if track:
+        pls[name]["tracks"][track["key"]] = {"title": track["title"], "artist": track["artist"], "dur": track["dur"]}
+    st.session_state[name_box] = ""
+
+
+def add_to_playlist(t) -> None:
+    """곡 카드 아래: 재생목록 고르기 (곡 무드에 가까운 목록에 '추천' 표시)."""
+    info = {"key": t.track_key, "title": t.title, "artist": t.artist_name, "dur": int(t.duration_sec)}
+    pls = st.session_state.playlists
+    inside = [n for n, p in pls.items() if t.track_key in p["tracks"]]
+    label = f"✓ {', '.join(inside)}에 담김" if inside else "＋ 재생목록에 담기"
+    pick = suggest_playlist(t.track_key)
+    with st.popover(label, width="stretch"):
+        if pick:
+            st.caption(f"이 곡은 분위기가 '{pick}'에 가까워요 (장르 태그로 추정)")
+        for i, (name, p) in enumerate(pls.items()):
+            mark = "✓ " if t.track_key in p["tracks"] else ""
+            star = " · 추천" if name == pick else ""
+            st.button(f"{mark}{name} ({len(p['tracks'])}곡){star}", key=f"addpl-{i}", on_click=toggle_in_playlist,
+                      args=(name, info), width="stretch", type="primary" if name == pick and not mark else "secondary")
+        with st.form("form-quickpl", clear_on_submit=False, border=False):
+            c1, c2 = st.columns([2.6, 1], vertical_alignment="center")
+            c1.text_input("새 재생목록", key="quickpl", placeholder="새 재생목록 이름", label_visibility="collapsed")
+            c2.form_submit_button("만들기", on_click=make_playlist, args=("quickpl", "", info))
+
+
+def pl_cover(p: dict, name: str) -> str:
+    arts = [v["artist"] for v in p["tracks"].values()]
+    seen = list(dict.fromkeys(arts))[:4]
+    if not seen:
+        return '<div class="pl-cover empty">♪</div>'
+    if len(seen) == 1:
+        return f'<div class="pl-cover one" style="background:{cover(seen[0])}">{initial(seen[0])}</div>'
+    cells = (seen * 4)[:4]
+    return '<div class="pl-cover">' + "".join(f'<div style="background:{cover(a)}">{initial(a)}</div>' for a in cells) + "</div>"
+
+
+def pl_sub(p: dict) -> str:
+    n = len(p["tracks"])
+    mins = round(sum(v["dur"] for v in p["tracks"].values()) / 60)
+    desc = PLAYLIST_MOODS[p["mood"]][0] if p.get("mood") in PLAYLIST_MOODS else "직접 만든 재생목록"
+    return f"{desc} · {n}곡" + (f" · {mins}분" if n else "")
+
+
+def sort_saved() -> None:
+    """♥ 저장한 곡을 무드가 가장 가까운 분위기 재생목록에 나눠 담는다."""
+    for k, v in st.session_state.saved.items():
+        name = suggest_playlist(k)
+        if name:
+            cat = get_data(mode)[0].catalog()
+            row = cat.loc[cat.track_key == k, "duration_sec"]
+            st.session_state.playlists[name]["tracks"][k] = {"title": v["title"], "artist": v["artist"],
+                                                             "dur": int(row.iloc[0]) if len(row) else 0}
+
+
+def open_pl(name: str | None) -> None:
+    st.session_state.pl_open = name
+
+
+def delete_pl(name: str) -> None:
+    st.session_state.playlists.pop(name, None)
+    st.session_state.pl_open = None
+
+
+def remove_from_pl(name: str, k: str) -> None:
+    st.session_state.playlists[name]["tracks"].pop(k, None)
+
+
+def playlist_detail(name: str) -> None:
+    p = st.session_state.playlists[name]
+    st.button("← 재생목록", key="pl-back", type="tertiary", on_click=open_pl, args=(None,))
+    st.markdown(f'<div class="pl-head">{pl_cover(p, name)}<div><h3>{E(name)}</h3><div class="pl-sub">{E(pl_sub(p))}</div></div></div>',
+                unsafe_allow_html=True)
+    b1, b2 = st.columns(2)
+    if p.get("mood") in PLAYLIST_MOODS:
+        b1.button(f"'{name}' 분위기로 더 찾기", key="pl-more", type="primary", width="stretch",
+                  on_click=ask, args=(PLAYLIST_MOODS[p["mood"]][2], True))
+    else:
+        b1.button("새 곡 찾으러 가기", key="pl-more", type="primary", width="stretch", on_click=go, args=("home",))
+    if p.get("mood") not in PLAYLIST_MOODS or p.get("mood") != name:
+        b2.button("재생목록 삭제", key="pl-del", width="stretch", on_click=delete_pl, args=(name,))
+    if not p["tracks"]:
+        st.markdown('<div class="tr-a" style="margin-top:18px">아직 곡이 없어요. 추천 화면의 곡 카드 아래 '
+                    '"＋ 재생목록에 담기"로 넣어 보세요.</div>', unsafe_allow_html=True)
+        return
+    st.markdown('<div class="sec">곡</div>', unsafe_allow_html=True)
+    for i, (k, v) in enumerate(list(p["tracks"].items()), 1):
+        c1, c2 = st.columns([10, 1], vertical_alignment="center")
+        c1.markdown(f'<div class="pl-row"><span class="n">{i}</span><div class="mini" style="background:{cover(v["artist"])}">'
+                    f'{initial(v["artist"])}</div><div><div>{E(v["title"])}</div><div class="tr-a">{E(v["artist"])}</div></div>'
+                    f'<span class="d">{fmt_dur(v["dur"]) if v["dur"] else ""}</span></div>', unsafe_allow_html=True)
+        c2.button("✕", key=f"pl-rm-{i}", type="tertiary", on_click=remove_from_pl, args=(name, k), help="재생목록에서 빼기")
+
+
+def playlists_screen() -> None:
+    name = st.session_state.get("pl_open")
+    if name in st.session_state.playlists:
+        playlist_detail(name)
+        return
+    st.markdown("#### 재생목록")
+    st.caption("분위기별 재생목록이 기본으로 있어요. 곡 카드에서 담거나, 직접 새 목록을 만들 수 있어요. (이번 접속 동안만 저장돼요)")
+    n_saved = len(st.session_state.saved)
+    if n_saved:
+        st.button(f"♥ 저장한 곡 {n_saved}개를 분위기별로 나눠 담기", key="pl-sort", on_click=sort_saved, width="stretch")
+    pls = list(st.session_state.playlists.items())
+    for row in range(0, len(pls), 3):
+        cols = st.columns(3)
+        for col, (pname, p) in zip(cols, pls[row:row + 3]):
+            with col:
+                st.markdown(f'<div class="pl-card">{pl_cover(p, pname)}<div class="pl-name">{E(pname)}</div>'
+                            f'<div class="pl-sub">{E(pl_sub(p))}</div></div>', unsafe_allow_html=True)
+                st.button("열기", key=f"pl-open-{row}-{pname}", on_click=open_pl, args=(pname,), width="stretch")
+    st.markdown('<div class="sec">새 재생목록 만들기</div>', unsafe_allow_html=True)
+    with st.form("form-newpl", clear_on_submit=False):
+        c1, c2, c3 = st.columns([3, 2, 1], vertical_alignment="center")
+        c1.text_input("이름", key="newpl", placeholder="예: 비 오는 출근길", label_visibility="collapsed")
+        c2.selectbox("분위기", [NO_MOOD, *PLAYLIST_MOODS], key="newpl_mood", label_visibility="collapsed")
+        c3.form_submit_button("만들기", type="primary", width="stretch", on_click=make_playlist, args=("newpl", "newpl_mood"))
 
 
 def taste_screen() -> None:
@@ -471,7 +682,8 @@ def settings_screen() -> None:
                    disabled=not overall.strip())
 
 
-{"home": home_screen, "result": result_screen, "taste": taste_screen, "settings": settings_screen}[screen]()
+{"home": home_screen, "result": result_screen, "taste": taste_screen, "playlists": playlists_screen,
+ "settings": settings_screen}[screen]()
 
 st.markdown('<div class="foot">데이터: ListenBrainz 청취 기록 2023–2025 (CC0) · MusicBrainz 태그·장르 '
             '(CC BY-NC-SA 3.0, 장르로 추정한 무드 포함) · 비상업 연구용 PoC</div>', unsafe_allow_html=True)
