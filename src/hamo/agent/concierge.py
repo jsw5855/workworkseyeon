@@ -43,6 +43,7 @@ class AssistantTurn:
     history: list[dict] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
     agents: list[str] = field(default_factory=list)   # 이 턴에 일한 하위 에이전트 (UI 표시용)
+    notice: str = ""                             # 화면에 꼭 보여 줄 안내 (예: 분위기를 알아듣지 못함)
 
 
 @dataclass
@@ -118,9 +119,18 @@ class ConciergeAgent:
         return turn
 
     # ------------------------------------------------------------------ routes
+    NO_MOOD_NOTICE = ("말씀에서 상황이나 분위기를 알아듣지 못해서, 많은 사람이 오래 듣는 곡 위주로 골랐어요. "
+                      "'잔잔하게', '신나게', '잠들기 전'처럼 말해 주시면 더 잘 맞출게요.")
+
     def _music(self, text, sess, route, tr, use_llm_explain) -> AssistantTurn:
         r = self.recommender.handle(text, sess.state, use_llm_explain, tracer=tr)
-        return self._playlist_turn(r, route, ["router", "request", "curator", "explainer"])
+        t = self._playlist_turn(r, route, ["router", "request", "curator", "explainer"])
+        spec = r.spec
+        if t.kind == "playlist" and spec is not None and spec.context is None \
+                and not any(v is not None for v in spec.mood.model_dump().values()):
+            t.notice = self.NO_MOOD_NOTICE           # 조건 없이 인기·지속률 순으로만 고른 경우는 숨기지 않는다
+            tr.log("notice", agent="concierge", kind="no_mood_understood")
+        return t
 
     def _playlist_turn(self, r: AgentResponse, route: Route, agents: list[str]) -> AssistantTurn:
         if r.status == "clarification":

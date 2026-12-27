@@ -118,3 +118,11 @@ def test_memory_scope_separates_shared_demo_sessions(concierge):
     assert not concierge.memory.load("u_rich")
     plain = concierge.start("u_rich")
     assert plain.memory_id == "u_rich"
+
+
+def test_no_mood_understood_is_told_to_user(concierge):
+    sess = concierge.start("u_rich")
+    t = concierge.handle("아무거나 틀어줘", sess)
+    assert t.kind == "playlist" and "알아듣지 못해서" in t.notice
+    t2 = concierge.handle("잠들기 전 20분", concierge.start("u_rich"))
+    assert t2.notice == ""

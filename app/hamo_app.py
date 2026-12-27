@@ -540,7 +540,9 @@ def result_screen() -> None:
         for col, s in zip(st.columns(max(1, len(turn.suggestions))), turn.suggestions):
             col.button(s, key=f"sug-{s}", on_click=ask, args=(s,), width="stretch")
     else:
-        if r.status == "unmet" or turn.memory or r.spec is None:   # 미충족·기억 확인·라디오 설명은 숨기지 않는다
+        if turn.notice:
+            st.markdown(f'<div class="say">{E(turn.notice)}</div>', unsafe_allow_html=True)
+        elif r.status == "unmet" or turn.memory or r.spec is None:   # 미충족·기억 확인·라디오 설명은 숨기지 않는다
             st.caption(turn.text)
         if r.spec is not None:
             weight_box(r)

@@ -69,12 +69,12 @@ context_moods:
   commute: {keywords: ["퇴근", "출근", "통근", "commute"], mood: {energy: 0.45}}
   focus:   {keywords: ["집중", "공부", "작업", "focus", "study"], mood: {valence: 0.5, energy: 0.25, acousticness: 0.6}}
   running: {keywords: ["러닝", "달리기", "조깅", "운동", "running", "workout"], mood: {valence: 0.65, energy: 0.85}}
-  sleep:   {keywords: ["잠", "수면", "자기 전", "sleep"], mood: {energy: 0.15, acousticness: 0.8}}
+  sleep:   {keywords: ["잠", "수면", "자기 전", "sleep", "졸려", "졸리", "졸린", "졸음", "자고 싶", "자려고", "잘 때", "자야", "불면"], mood: {energy: 0.15, acousticness: 0.8}}
   party:   {keywords: ["파티", "party", "신나는"], mood: {valence: 0.8, energy: 0.85}}
 mood_words:
   bright:  {keywords: ["밝게", "밝은", "경쾌"], dim: valence, value: 0.75, relative: 0.2}
   dark:    {keywords: ["어둡게", "우울", "슬픈"], dim: valence, value: 0.25, relative: -0.2}
-  calm:    {keywords: ["차분", "잔잔", "조용"], dim: energy, value: 0.25, relative: -0.2}
+  calm:    {keywords: ["차분", "잔잔", "조용", "피곤", "나른", "지친", "지쳐", "지쳤", "쉬고 싶", "휴식", "편안", "힐링"], dim: energy, value: 0.25, relative: -0.2}
   energetic: {keywords: ["에너지", "신나게", "강렬"], dim: energy, value: 0.8, relative: 0.2}
 
 # ---------------------------------------------------------------- 역할별 에이전트 (v0.2)

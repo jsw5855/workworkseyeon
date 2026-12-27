@@ -1,5 +1,7 @@
 """파서: LLM 구조화 출력 검증·1회 재시도·규칙 폴백 (T07, T09). API 호출 없음."""
 
+import pytest
+
 from agent_fakes import FakeLLM, RAINY_JSON, make_agent
 from hamo.agent.llm import CallBudget, LLMError
 from hamo.agent.parser import parse_request, rule_parse
@@ -103,3 +105,19 @@ def test_call_budget_enforced():
         assert e.kind == "budget_exceeded"
     else:
         raise AssertionError("budget not enforced")
+
+
+@pytest.mark.parametrize("text", ["졸려", "졸린데 뭐 듣지", "자고 싶어"])
+def test_rule_sleepy_words_map_to_sleep(text):
+    p = rule_parse(text, None, S)
+    assert p.context == "sleep" and p.mood.energy is not None and p.mood.energy <= 0.2
+
+
+@pytest.mark.parametrize("text", ["피곤해", "나른해", "좀 지쳤어"])
+def test_rule_tired_words_mean_calm(text):
+    p = rule_parse(text, None, S)
+    assert p.mood is not None and p.mood.energy is not None and p.mood.energy <= 0.3
+
+
+def test_rule_graduation_is_not_sleepy():
+    assert rule_parse("졸업식 30분", None, S).context is None
